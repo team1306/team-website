@@ -169,12 +169,12 @@ export default function Navbar({ user, setCurrentPage }: user) {
                                     </div>
                                     <Avatar className="w-10 h-10">
                                         <AvatarImage src={userPicture} />
-                                        <AvatarFallback className="bg-red-400 text-foreground items-center">EU</AvatarFallback>
+                                        <AvatarFallback className="bg-secondary text-foreground items-center">EU</AvatarFallback>
                                     </Avatar>
                                 </div>
                             </HoverCardTrigger>
-                            <HoverCardContent className="rounded-md bg-red-400 w-64 justify-center p-3">
-                                <Button onClick={() => handleSignOut()} className="cursor-pointer text-slate-100 bg-red-600 w-full rounded-sm hover:bg-red-700">Sign Out</Button>
+                            <HoverCardContent className="rounded-md bg-popover w-64 justify-center p-3">
+                                <Button variant="destructive" onClick={() => handleSignOut()} className="cursor-pointer w-full rounded-sm">Sign Out</Button>
                             </HoverCardContent>
                         </HoverCard>
                     </div>
@@ -195,7 +195,7 @@ export default function Navbar({ user, setCurrentPage }: user) {
                     <div className="ml-auto flex items-center gap-3">
                         <ThemeSettings userId={user.id} />
                         <DropdownMenu>
-                            <DropdownMenuTrigger nativeButton={false} render={<Avatar className="w-10 h-10"><AvatarImage src={userPicture} /><AvatarFallback className="bg-red-400 text-foreground items-center">EU</AvatarFallback></Avatar>} />
+                            <DropdownMenuTrigger nativeButton={false} render={<Avatar className="w-10 h-10"><AvatarImage src={userPicture} /><AvatarFallback className="bg-secondary text-foreground items-center">EU</AvatarFallback></Avatar>} />
                             <DropdownMenuContent className="w-fit bg-mist-500">
                                 <DropdownMenuGroup>
                                     <DropdownMenuLabel className="text-foreground">{userName}</DropdownMenuLabel>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Settings } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -55,6 +55,9 @@ function applyTheme(themeColor: string, colorMode: ColorMode) {
   root.style.setProperty("--primary-hover-foreground", getAccentForeground(hoverColor))
   root.style.removeProperty("--ring")
   root.style.setProperty("--chart-1", accentColor)
+}
+
+function persistLocalTheme(themeColor: string, colorMode: ColorMode) {
   try {
     window.localStorage.setItem("purchasing-app-accent-color", themeColor)
     window.localStorage.setItem("purchasing-app-color-mode", colorMode)
@@ -69,6 +72,10 @@ export function ThemeSettings({ userId }: { userId: string }) {
   const [customHex, setCustomHex] = useState<string>(DEFAULT_THEME_COLOR)
   const invalidCustom = custom && !isValidThemeColor(customHex)
   const [colorMode, setColorMode] = useState<ColorMode>("dark")
+  const savedPreferencesRef = useRef<{ themeColor: string; colorMode: ColorMode }>({
+    themeColor: DEFAULT_THEME_COLOR,
+    colorMode: "dark",
+  })
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
@@ -82,6 +89,7 @@ export function ThemeSettings({ userId }: { userId: string }) {
       if (isValidThemeColor(storedColor)) color = storedColor
       if (window.localStorage.getItem("purchasing-app-color-mode") === "light") mode = "light"
     } catch { /* Use the default theme when browser storage is unavailable. */ }
+    savedPreferencesRef.current = { themeColor: color, colorMode: mode }
     applyTheme(color, mode)
   }, [])
 
@@ -110,6 +118,7 @@ export function ThemeSettings({ userId }: { userId: string }) {
       const nextMode: ColorMode = savedMode === "light" || savedMode === "dark"
         ? savedMode
         : document.documentElement.classList.contains("dark") ? "dark" : "light"
+      savedPreferencesRef.current = { themeColor: nextColor, colorMode: nextMode }
       setThemeColor(nextColor)
       setCustomHex(nextColor)
       setCustom(!THEME_COLORS.some(theme => theme.value === nextColor))
@@ -146,6 +155,8 @@ export function ThemeSettings({ userId }: { userId: string }) {
         throw new Error(authError?.message ?? "Unable to save your appearance settings.")
       }
 
+      savedPreferencesRef.current = { themeColor, colorMode }
+      persistLocalTheme(themeColor, colorMode)
       applyTheme(themeColor, colorMode)
       setSaved(true)
     } catch (saveError) {
@@ -158,7 +169,18 @@ export function ThemeSettings({ userId }: { userId: string }) {
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => {
       setOpen(nextOpen)
-      if (nextOpen && !loaded) void loadPreferences()
+      if (nextOpen) {
+        if (!loaded) void loadPreferences()
+      } else {
+        const previous = savedPreferencesRef.current
+        setThemeColor(previous.themeColor)
+        setCustomHex(previous.themeColor)
+        setCustom(!THEME_COLORS.some(theme => theme.value === previous.themeColor))
+        setColorMode(previous.colorMode)
+        setError("")
+        setSaved(false)
+        applyTheme(previous.themeColor, previous.colorMode)
+      }
     }}>
       <DialogTrigger render={<Button variant="outline" size="icon" className="border-2" disabled={!userId} aria-label="Appearance settings" title="Appearance settings" />}>
         <Settings aria-hidden="true" />

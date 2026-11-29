@@ -240,17 +240,26 @@
   --muted-foreground: #4b4248;
   --accent: var(--secondary);
   --accent-foreground: oklch(0.205 0 0);
+  --destructive: #dc2626;
+  --destructive-button: #dc2626;
+  --destructive-button-hover: #b91c1c;
+  --destructive-foreground: #ffffff;
   --border: color-mix(in srgb, var(--primary) 30%, #858085);
   --input: color-mix(in srgb, var(--primary) 15%, #4b4248);
   --ring: color-mix(in srgb, var(--primary) 30%, #000);
   --control-border: color-mix(in srgb, var(--primary) 15%, #4b4248);
   --link: color-mix(in srgb, var(--primary) 30%, #000);
-  --status-warning: var(--link);
-  --status-red: var(--link);
-  --status-purple: var(--link);
-  --status-green: var(--link);
+  --status-warning: #b45309;
+  --status-orange: #c2410c;
+  --status-blue: #0369a1;
+  --status-red: #b91c1c;
+  --status-purple: #6d28d9;
+  --status-green: #15803d;
   --chart-1: color-mix(in srgb, var(--primary) 100%, var(--foreground));
   --chart-2: color-mix(in srgb, var(--primary) 75%, var(--foreground));
+  --chart-3: color-mix(in srgb, var(--primary) 55%, var(--foreground));
+  --chart-4: color-mix(in srgb, var(--primary) 35%, var(--foreground));
+  --chart-5: color-mix(in srgb, var(--primary) 15%, var(--foreground));
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -277,16 +286,21 @@
   --muted-foreground: #d4cbd0;
   --accent: var(--secondary);
   --accent-foreground: oklch(0.985 0 0);
-  --destructive: var(--link);
+  --destructive: #f87171;
+  --destructive-button: #dc2626;
+  --destructive-button-hover: #b91c1c;
+  --destructive-foreground: #ffffff;
   --border: color-mix(in srgb, var(--primary) 25%, #4a4148);
   --input: color-mix(in srgb, var(--primary) 25%, #685b64);
   --ring: color-mix(in srgb, var(--primary) 35%, #fff);
   --control-border: color-mix(in srgb, var(--primary) 20%, #c8bdc3);
   --link: color-mix(in srgb, var(--primary) 35%, #fff);
-  --status-warning: var(--link);
-  --status-red: var(--link);
-  --status-purple: var(--link);
-  --status-green: var(--link);
+  --status-warning: #fcd34d;
+  --status-orange: #fdba74;
+  --status-blue: #7dd3fc;
+  --status-red: #fca5a5;
+  --status-purple: #c4b5fd;
+  --status-green: #6ee7b7;
   --chart-1: color-mix(in srgb, var(--primary) 100%, var(--foreground));
   --chart-2: color-mix(in srgb, var(--primary) 75%, var(--foreground));
   --chart-3: color-mix(in srgb, var(--primary) 55%, var(--foreground));
@@ -307,84 +321,13 @@
   color: var(--status-color);
   border-color: color-mix(in srgb, var(--status-color) 25%, transparent);
 }
-:root[data-theme="vega"] .status-needs-approval,
-:root[data-theme="vega"] .status-on-hold { --status-color: var(--status-warning); }
-:root[data-theme="vega"] .status-approved,
+:root[data-theme="vega"] .status-needs-approval { --status-color: var(--status-warning); }
+:root[data-theme="vega"] .status-on-hold { --status-color: var(--status-orange); }
+:root[data-theme="vega"] .status-approved { --status-color: var(--status-blue); }
 :root[data-theme="vega"] .status-rejected { --status-color: var(--status-red); }
 :root[data-theme="vega"] .status-purchased,
 :root[data-theme="vega"] .status-self-purchased { --status-color: var(--status-purple); }
 :root[data-theme="vega"] .status-received { --status-color: var(--status-green); }
-
-/* Legacy color utilities derive from the selected accent, including states. */
-:root[data-theme="vega"] {
-  --color-red-100: var(--secondary);
-  --color-red-400: var(--link);
-  --color-red-500: var(--link);
-  --color-red-600: var(--primary);
-  --color-red-700: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-red-800: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-red-900: var(--muted);
-  --color-amber-400: var(--link);
-  --color-amber-500: var(--link);
-  --color-amber-600: var(--primary);
-  --color-amber-700: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-amber-800: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-amber-900: var(--muted);
-  --color-yellow-400: var(--link);
-  --color-yellow-500: var(--link);
-  --color-yellow-600: var(--primary);
-  --color-yellow-700: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-yellow-800: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-yellow-900: var(--muted);
-  --color-orange-400: var(--link);
-  --color-orange-500: var(--link);
-  --color-orange-600: var(--primary);
-  --color-orange-700: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-orange-800: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-orange-900: var(--muted);
-  --color-blue-400: var(--link);
-  --color-blue-500: var(--link);
-  --color-blue-600: var(--primary);
-  --color-blue-700: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-blue-800: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-blue-900: var(--muted);
-  --color-sky-400: var(--link);
-  --color-sky-500: var(--link);
-  --color-sky-600: var(--primary);
-  --color-sky-700: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-sky-800: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-sky-900: var(--muted);
-  --color-pink-400: var(--link);
-  --color-pink-500: var(--link);
-  --color-pink-600: var(--primary);
-  --color-pink-700: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-pink-800: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-pink-900: var(--muted);
-  --color-violet-400: var(--link);
-  --color-violet-500: var(--link);
-  --color-violet-600: var(--primary);
-  --color-violet-700: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-violet-800: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-violet-900: var(--muted);
-  --color-green-400: var(--link);
-  --color-green-500: var(--link);
-  --color-green-600: var(--primary);
-  --color-green-700: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-green-800: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-green-900: var(--muted);
-  --color-emerald-400: var(--link);
-  --color-emerald-500: var(--link);
-  --color-emerald-600: var(--primary);
-  --color-emerald-700: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-emerald-800: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-emerald-900: var(--muted);
-  --color-teal-400: var(--link);
-  --color-teal-500: var(--link);
-  --color-teal-600: var(--primary);
-  --color-teal-700: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-teal-800: color-mix(in srgb, var(--primary) 80%, #000);
-  --color-teal-900: var(--muted);
-}
 
 /* Match New-UI surfaces without bringing over its layout changes. */
 :root[data-theme="vega"] .purchase-summary-card { background-color: var(--card); }
@@ -401,6 +344,7 @@
 
 /* Legacy text utilities follow the active surface in both display modes. */
 :root[data-theme="vega"] :is(.text-zinc-100, .text-zinc-200, .text-white, .text-slate-100) { color: var(--foreground); }
+:root[data-theme="vega"] :is(.bg-red-600, .bg-red-700, .bg-red-900, .bg-amber-600, .bg-amber-700, .bg-yellow-900, .bg-orange-600, .bg-green-600, .bg-green-700, .bg-green-900) :is(.text-zinc-100, .text-zinc-200, .text-white, .text-slate-100) { color: #ffffff; }
 :root[data-theme="vega"] :is(.text-zinc-300, .text-zinc-400) { color: var(--muted-foreground); }
 :root[data-theme="vega"] [data-slot="badge"]:not(.status-badge) { background-color: var(--secondary); color: var(--foreground); }
 
@@ -442,10 +386,14 @@
   color: var(--primary-foreground);
 }
 :root[data-theme="vega"] [data-slot="button"][data-variant="destructive"] {
-  background-color: var(--primary);
-  color: var(--primary-foreground);
+  background-color: var(--destructive-button);
+  color: var(--destructive-foreground);
+  border-color: var(--destructive-button-hover);
 }
-:root[data-theme="vega"] [data-slot="button"][data-variant="destructive"]:hover { background-color: var(--primary-hover, var(--primary)); color: var(--primary-hover-foreground, var(--primary-foreground)); }
+:root[data-theme="vega"] [data-slot="button"][data-variant="destructive"]:hover {
+  background-color: var(--destructive-button-hover);
+  color: var(--destructive-foreground);
+}
 :root[data-theme="vega"] [data-slot="button"][data-variant="link"] {
   background-color: transparent;
   color: var(--link);
