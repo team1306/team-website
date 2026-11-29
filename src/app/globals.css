@@ -319,7 +319,7 @@
 :root[data-theme="vega"] .status-badge {
   background: color-mix(in srgb, var(--status-color) 12%, transparent);
   color: var(--status-color);
-  border-color: color-mix(in srgb, var(--status-color) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status-color) 25%, transparent);
 }
 :root[data-theme="vega"] .status-needs-approval { --status-color: var(--status-warning); }
 :root[data-theme="vega"] .status-on-hold { --status-color: var(--status-orange); }
@@ -343,16 +343,21 @@
 }
 
 /* Legacy text utilities follow the active surface in both display modes. */
-:root[data-theme="vega"] :is(.text-zinc-100, .text-zinc-200, .text-white, .text-slate-100) { color: var(--foreground); }
-:root[data-theme="vega"] :is(.bg-red-600, .bg-red-700, .bg-red-900, .bg-amber-600, .bg-amber-700, .bg-yellow-900, .bg-orange-600, .bg-green-600, .bg-green-700, .bg-green-900) :is(.text-zinc-100, .text-zinc-200, .text-white, .text-slate-100) { color: #ffffff; }
+:root[data-theme="vega"] { --legacy-light-text: var(--foreground); }
+:root[data-theme="vega"] :is(.bg-red-600, .bg-red-700, .bg-red-900, .bg-amber-600, .bg-amber-700, .bg-yellow-900, .bg-orange-600, .bg-green-600, .bg-green-700, .bg-green-900) { --legacy-light-text: #ffffff; }
+:root[data-theme="vega"] :is(.text-zinc-100, .text-zinc-200, .text-white, .text-slate-100) { color: var(--legacy-light-text); }
 :root[data-theme="vega"] :is(.text-zinc-300, .text-zinc-400) { color: var(--muted-foreground); }
-:root[data-theme="vega"] [data-slot="badge"]:not(.status-badge) { background-color: var(--secondary); color: var(--foreground); }
+:root[data-theme="vega"] [data-slot="badge"]:not(.status-badge) {
+  background-color: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
 
 /* Native select and close controls use the same readable surfaces. */
 :root[data-theme="vega"] :is([data-slot="select-trigger"], [data-slot="dialog-close"], [data-slot="drawer-close"]) {
   color: var(--foreground);
   background-color: var(--secondary);
-  border-color: var(--control-border);
+  border: 1px solid var(--control-border);
   min-width: 24px;
   min-height: 24px;
 }
@@ -362,7 +367,7 @@
 :root[data-theme="vega"] [data-slot="button"] {
   background-color: var(--primary);
   color: var(--primary-foreground);
-  border-color: var(--control-border);
+  border: 1px solid transparent;
   min-height: 24px;
   min-width: 24px;
 }
@@ -374,7 +379,7 @@
 :root[data-theme="vega"] .nav-button {
   background-color: var(--secondary);
   color: var(--foreground);
-  border-color: var(--control-border);
+  border: 1px solid var(--control-border);
 }
 :root[data-theme="vega"] [data-slot="button"]:is([data-variant="secondary"], [data-variant="outline"], [data-variant="ghost"]):hover,
 :root[data-theme="vega"] .nav-button:hover {
@@ -384,11 +389,12 @@
 :root[data-theme="vega"] .nav-button[aria-current="page"] {
   background-color: var(--primary);
   color: var(--primary-foreground);
+  border-color: transparent;
 }
 :root[data-theme="vega"] [data-slot="button"][data-variant="destructive"] {
   background-color: var(--destructive-button);
   color: var(--destructive-foreground);
-  border-color: var(--destructive-button-hover);
+  border: 1px solid transparent;
 }
 :root[data-theme="vega"] [data-slot="button"][data-variant="destructive"]:hover {
   background-color: var(--destructive-button-hover);
@@ -403,7 +409,7 @@
 :root[data-theme="vega"] :is([data-slot="toggle"], [data-slot="toggle-group-item"]) {
   background-color: var(--card);
   color: var(--foreground);
-  border-color: var(--control-border);
+  border: 1px solid var(--control-border);
   min-height: 24px;
   min-width: 24px;
 }
@@ -411,6 +417,7 @@
 :root[data-theme="vega"] :is([data-slot="toggle"], [data-slot="toggle-group-item"])[aria-pressed="true"] {
   background-color: var(--primary);
   color: var(--primary-foreground);
+  border-color: transparent;
   font-weight: 700;
 }
 :root[data-theme="vega"] :is(button, [role="button"], [role="menuitem"], input, select, textarea):focus-visible {

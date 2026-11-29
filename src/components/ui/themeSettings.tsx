@@ -182,7 +182,7 @@ export function ThemeSettings({ userId }: { userId: string }) {
         applyTheme(previous.themeColor, previous.colorMode)
       }
     }}>
-      <DialogTrigger render={<Button variant="outline" size="icon" className="border-2" disabled={!userId} aria-label="Appearance settings" title="Appearance settings" />}>
+      <DialogTrigger render={<Button variant="outline" size="icon" disabled={!userId} aria-label="Appearance settings" title="Appearance settings" />}>
         <Settings aria-hidden="true" />
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
