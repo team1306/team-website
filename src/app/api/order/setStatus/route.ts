@@ -96,24 +96,22 @@ export async function POST(request: NextRequest) {
           const { data: authData } = await supabase.auth.getUser();
           const purchaserUserId = authData?.user?.id;
 
-          let purchaserMention = "Someone";
+          let reply = "Order was marked as Self-Purchased.";
 
           if (purchaserUserId) {
             const { data: purchaserRow } = await supabase
               .from('users')
-              .select('name, slack_userid')
+              .select('slack_userid')
               .eq('user_id', purchaserUserId)
               .maybeSingle();
 
-            purchaserMention = purchaserRow?.slack_userid
-              ? `<@${purchaserRow.slack_userid.trim()}>`
-              : escapeSlack(purchaserRow?.name ?? "Someone");
+            const slackUserId = purchaserRow?.slack_userid?.trim();
+            if (slackUserId && /^[UW][A-Z0-9]+$/.test(slackUserId)) {
+              reply = `Purchased by <@${slackUserId}>`;
+            }
           }
 
-          await postSlackThreadReply(
-            `${purchaserMention} has marked the order as self purchased.`,
-            threadTs
-          );
+          await postSlackThreadReply(reply, threadTs);
         }
       } catch (err) {
         console.error("Slack main message update failed:", err);
