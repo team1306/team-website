@@ -3,6 +3,7 @@ import { createClient } from "../../../../../utils/supabase/server";
 import { createServiceClient } from "../../../../../utils/supabase/service";
 import { cookies } from "next/headers";
 import { recalculateCategorySpent } from "@/lib/budget";
+import { isLocalMode } from "@/lib/local-mode";
 
 const PHASES = ["Offseason", "Season", "Champs"];
 
@@ -81,7 +82,7 @@ export async function PATCH(request: NextRequest) {
     const idChanged = newID !== categoryID;
 
     if (idChanged) {
-        if (!process.env.SUPABASE_SECRET_KEY) {
+        if (!isLocalMode() && !process.env.SUPABASE_SECRET_KEY) {
             return NextResponse.json(
                 { error: "Renaming a category requires SUPABASE_SECRET_KEY to be set" },
                 { status: 500 }

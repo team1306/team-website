@@ -16,6 +16,16 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### Local data mode
+
+```bash
+npm run dev -- -nodb
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The app signs you in as **Guest**, a **Team Administrator**, and starts with a sample budget category and student account. Orders, budgets, and user edits are saved in the gitignored `.local-data/data.json` file and survive restarts. Stop the server and delete the file to reset the sample data.
+
+This mode runs on loopback and needs no Supabase or Slack credentials. Slack notifications, external sign-in, and scheduled jobs are disabled. `npm run dev -nodb` also works on npm versions that forward the flag as npm config. Use the `--` form to pass it directly and avoid npm's unknown-option warning.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

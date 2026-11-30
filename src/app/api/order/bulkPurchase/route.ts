@@ -1,3 +1,4 @@
+import { isLocalMode } from "@/lib/local-mode";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers';
@@ -46,6 +47,8 @@ function buildPurchasedBlocks(purchaserMention: string, orderName: string, order
 }
 
 async function postSlackThreadReply(blocks: any[], fallbackText: string, threadTs: string | null): Promise<void> {
+    if (isLocalMode()) return;
+
     const token = process.env.SLACK_BOT_TOKEN;
     const channel = process.env.SLACK_CHANNEL_ID;
 

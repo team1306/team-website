@@ -19,6 +19,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
+import { isLocalMode } from "@/lib/local-mode";
 import { createClient } from "../../../utils/supabase/client";
 import {
     DropdownMenu,
@@ -192,7 +193,7 @@ export default function Navbar({ user, setCurrentPage }: user) {
                                 </div>
                             </HoverCardTrigger>
                             <HoverCardContent className="rounded-md bg-red-400 w-64 justify-center p-3">
-                                <Button onClick={() => handleSignOut()} className="cursor-pointer text-slate-100 bg-red-600 w-full rounded-sm hover:bg-red-700">Sign Out</Button>
+                                {!isLocalMode() && (<Button onClick={() => handleSignOut()} className="cursor-pointer text-slate-100 bg-red-600 w-full rounded-sm hover:bg-red-700">Sign Out</Button>)}
                             </HoverCardContent>
                         </HoverCard>
                     </div>
@@ -226,7 +227,7 @@ export default function Navbar({ user, setCurrentPage }: user) {
                                 </DropdownMenuGroup>
                                 <DropdownMenuSeparator className="m-1" />
                                 <DropdownMenuGroup>
-                                    <DropdownMenuItem variant="destructive" onClick={() => handleSignOut()}>Sign Out</DropdownMenuItem>
+                                    {!isLocalMode() && (<DropdownMenuItem variant="destructive" onClick={() => handleSignOut()}>Sign Out</DropdownMenuItem>)}
                                 </DropdownMenuGroup>
                             </DropdownMenuContent>
                         </DropdownMenu>

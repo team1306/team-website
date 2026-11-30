@@ -1,3 +1,4 @@
+import { isLocalMode } from "@/lib/local-mode";
 import { isAmazonVendor } from "@/lib/orderPolicy";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
@@ -58,6 +59,8 @@ function getNextPurchaseDate(): string {
 }
 
 async function postSlackThreadReply(text: string, threadTs: string | null): Promise<void> {
+    if (isLocalMode()) return;
+
     const token = process.env.SLACK_BOT_TOKEN;
     const channel = process.env.SLACK_CHANNEL_ID;
 

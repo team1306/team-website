@@ -1,3 +1,5 @@
+import { isLocalMode } from "./local-mode";
+
 import { isAmazonVendor } from "@/lib/orderPolicy";
 export interface SlackItemData {
     id: string;
@@ -166,6 +168,8 @@ export function buildSlackBlocks(params: {
 }
 
 export async function postSlackMessage(blocks: any[], fallbackText: string): Promise<string | null> {
+    if (isLocalMode()) return null;
+
     const token = process.env.SLACK_BOT_TOKEN;
     const channel = process.env.SLACK_CHANNEL_ID;
 
@@ -202,6 +206,8 @@ export async function postSlackMessage(blocks: any[], fallbackText: string): Pro
 }
 
 export async function updateSlackMessage(ts: string, blocks: any[], fallbackText: string): Promise<boolean> {
+    if (isLocalMode()) return false;
+
     const token = process.env.SLACK_BOT_TOKEN;
     const channel = process.env.SLACK_CHANNEL_ID;
 
@@ -238,6 +244,8 @@ export async function updateSlackMessage(ts: string, blocks: any[], fallbackText
 }
 
 export async function postSlackThreadReply(text: string, threadTs: string | null): Promise<void> {
+    if (isLocalMode()) return;
+
     const token = process.env.SLACK_BOT_TOKEN;
     const channel = process.env.SLACK_CHANNEL_ID;
 
