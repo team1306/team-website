@@ -223,43 +223,43 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
-/* New-UI palette, applied without changing the old UI's layout or drawers. */
+/* shadcn v4 OKLCH elevation steps tinted with the user-selected accent. */
 :root[data-theme="vega"] {
   color-scheme: light;
-  --background: color-mix(in srgb, var(--primary) 14%, #f5f3f4);
+  --background: color-mix(in oklch, var(--primary) 13%, oklch(0.925 0 0));
   --foreground: oklch(0.145 0 0);
-  --card: color-mix(in srgb, var(--primary) 6%, #faf8f9);
+  --card: color-mix(in oklch, var(--primary) 4%, oklch(0.99 0 0));
   --card-foreground: oklch(0.145 0 0);
-  --popover: color-mix(in srgb, var(--primary) 9%, #faf8f9);
+  --popover: color-mix(in oklch, var(--primary) 10%, oklch(0.945 0 0));
   --popover-foreground: oklch(0.145 0 0);
   --primary: #c12323;
   --primary-foreground: #ffffff;
-  --secondary: color-mix(in srgb, var(--primary) 20%, #f5f3f4);
+  --secondary: color-mix(in oklch, var(--primary) 15%, oklch(0.92 0 0));
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: color-mix(in srgb, var(--primary) 15%, #f5f3f4);
-  --muted-foreground: #4b4248;
+  --muted: color-mix(in oklch, var(--primary) 8%, oklch(0.96 0 0));
+  --muted-foreground: color-mix(in oklch, var(--primary) 14%, oklch(0.42 0 0));
   --accent: var(--secondary);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: #dc2626;
-  --destructive-button: #dc2626;
-  --destructive-button-hover: #b91c1c;
-  --destructive-foreground: #ffffff;
-  --border: color-mix(in srgb, var(--primary) 30%, #858085);
-  --input: color-mix(in srgb, var(--primary) 15%, #4b4248);
-  --ring: color-mix(in srgb, var(--primary) 30%, #000);
-  --control-border: color-mix(in srgb, var(--primary) 15%, #4b4248);
-  --link: color-mix(in srgb, var(--primary) 30%, #000);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-button: oklch(0.577 0.245 27.325);
+  --destructive-button-hover: oklch(0.505 0.213 27.518);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: color-mix(in oklch, var(--primary) 24%, oklch(0.84 0 0));
+  --input: color-mix(in oklch, var(--primary) 20%, oklch(0.80 0 0));
+  --ring: var(--primary);
+  --control-border: color-mix(in oklch, var(--primary) 22%, oklch(0.76 0 0));
+  --link: color-mix(in oklch, var(--primary) 80%, var(--foreground));
   --status-warning: #b45309;
   --status-orange: #c2410c;
   --status-blue: #0369a1;
   --status-red: #b91c1c;
   --status-purple: #6d28d9;
   --status-green: #15803d;
-  --chart-1: color-mix(in srgb, var(--primary) 100%, var(--foreground));
-  --chart-2: color-mix(in srgb, var(--primary) 75%, var(--foreground));
-  --chart-3: color-mix(in srgb, var(--primary) 55%, var(--foreground));
-  --chart-4: color-mix(in srgb, var(--primary) 35%, var(--foreground));
-  --chart-5: color-mix(in srgb, var(--primary) 15%, var(--foreground));
+  --chart-1: color-mix(in oklch, var(--primary) 100%, var(--foreground));
+  --chart-2: color-mix(in oklch, var(--primary) 75%, var(--foreground));
+  --chart-3: color-mix(in oklch, var(--primary) 55%, var(--foreground));
+  --chart-4: color-mix(in oklch, var(--primary) 35%, var(--foreground));
+  --chart-5: color-mix(in oklch, var(--primary) 15%, var(--foreground));
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -272,40 +272,40 @@
 
 :root.dark[data-theme="vega"] {
   color-scheme: dark;
-  --background: color-mix(in srgb, var(--primary) 5%, #100d0f);
+  --background: color-mix(in oklch, var(--primary) 6%, oklch(0.14 0 0));
   --foreground: oklch(0.985 0 0);
-  --card: color-mix(in srgb, var(--primary) 9%, #171417);
+  --card: color-mix(in oklch, var(--primary) 12%, oklch(0.225 0 0));
   --card-foreground: oklch(0.985 0 0);
-  --popover: color-mix(in srgb, var(--primary) 12%, #1d191d);
+  --popover: color-mix(in oklch, var(--primary) 8%, oklch(0.175 0 0));
   --popover-foreground: oklch(0.985 0 0);
   --primary: #c12323;
   --primary-foreground: #ffffff;
-  --secondary: color-mix(in srgb, var(--primary) 20%, #282127);
+  --secondary: color-mix(in oklch, var(--primary) 17%, oklch(0.275 0 0));
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: color-mix(in srgb, var(--primary) 14%, #241d22);
-  --muted-foreground: #d4cbd0;
+  --muted: color-mix(in oklch, var(--primary) 10%, oklch(0.205 0 0));
+  --muted-foreground: color-mix(in oklch, var(--primary) 12%, oklch(0.78 0 0));
   --accent: var(--secondary);
   --accent-foreground: oklch(0.985 0 0);
-  --destructive: #f87171;
-  --destructive-button: #dc2626;
-  --destructive-button-hover: #b91c1c;
-  --destructive-foreground: #ffffff;
-  --border: color-mix(in srgb, var(--primary) 25%, #4a4148);
-  --input: color-mix(in srgb, var(--primary) 25%, #685b64);
-  --ring: color-mix(in srgb, var(--primary) 35%, #fff);
-  --control-border: color-mix(in srgb, var(--primary) 20%, #c8bdc3);
-  --link: color-mix(in srgb, var(--primary) 35%, #fff);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-button: oklch(0.577 0.245 27.325);
+  --destructive-button-hover: oklch(0.505 0.213 27.518);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: color-mix(in oklch, var(--primary) 24%, oklch(0.36 0 0));
+  --input: color-mix(in oklch, var(--primary) 24%, oklch(0.42 0 0));
+  --ring: var(--primary);
+  --control-border: color-mix(in oklch, var(--primary) 24%, oklch(0.48 0 0));
+  --link: color-mix(in oklch, var(--primary) 75%, var(--foreground));
   --status-warning: #fcd34d;
   --status-orange: #fdba74;
   --status-blue: #7dd3fc;
   --status-red: #fca5a5;
   --status-purple: #c4b5fd;
   --status-green: #6ee7b7;
-  --chart-1: color-mix(in srgb, var(--primary) 100%, var(--foreground));
-  --chart-2: color-mix(in srgb, var(--primary) 75%, var(--foreground));
-  --chart-3: color-mix(in srgb, var(--primary) 55%, var(--foreground));
-  --chart-4: color-mix(in srgb, var(--primary) 35%, var(--foreground));
-  --chart-5: color-mix(in srgb, var(--primary) 15%, var(--foreground));
+  --chart-1: color-mix(in oklch, var(--primary) 100%, var(--foreground));
+  --chart-2: color-mix(in oklch, var(--primary) 75%, var(--foreground));
+  --chart-3: color-mix(in oklch, var(--primary) 55%, var(--foreground));
+  --chart-4: color-mix(in oklch, var(--primary) 35%, var(--foreground));
+  --chart-5: color-mix(in oklch, var(--primary) 15%, var(--foreground));
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -333,13 +333,18 @@
 :root[data-theme="vega"] .purchase-summary-card { background-color: var(--card); }
 :root[data-theme="vega"] .purchase-summary-card:hover { background-color: var(--accent); }
 :root[data-theme="vega"] .purchase-detail-drawer { background-color: var(--popover); }
+:root[data-theme="vega"] .purchase-detail-drawer .bg-mist-800:not(.purchase-detail-header) { background-color: var(--card); }
 :root[data-theme="vega"] .purchase-detail-header,
 :root[data-theme="vega"] .purchase-summary-facts,
-:root[data-theme="vega"] .purchase-item-surface,
 :root[data-theme="vega"] .purchase-item-note { background-color: transparent; }
-:root[data-theme="vega"] .purchase-item-surface input { background-color: transparent; }
-:root.dark[data-theme="vega"] .purchase-item-surface input {
-  background-color: color-mix(in oklab, var(--input) 30%, transparent);
+:root[data-theme="vega"] .purchase-item-surface {
+  background-color: var(--secondary);
+  border: 1px solid var(--border);
+}
+:root[data-theme="vega"] .purchase-item-surface input {
+  background-color: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--control-border);
 }
 
 /* Legacy text utilities follow the active surface in both display modes. */

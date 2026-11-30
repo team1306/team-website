@@ -138,7 +138,7 @@ export default function Navbar({ user, setCurrentPage }: user) {
     return (
         <div>
             <div className="hidden md:block">
-                <div className="bg-card w-full h-16 flex items-center px-4">
+                <div className="bg-card border-b border-border w-full h-16 flex items-center px-4">
                     <Image
                         src="/badgerbots.svg"
                         alt="Battery image"
@@ -181,7 +181,7 @@ export default function Navbar({ user, setCurrentPage }: user) {
                 </div>
             </div>
             <div className="block md:hidden">
-                <div className="bg-card w-full h-16 flex items-center px-4">
+                <div className="bg-card border-b border-border w-full h-16 flex items-center px-4">
                     <Image
                         src="/badgerbots.svg"
                         alt="Battery image"

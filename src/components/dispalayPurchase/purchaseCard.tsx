@@ -490,16 +490,14 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                         </div>
                         <CardDescription className="text-sm text-zinc-300 mt-1">Requested By: {requestor} on {requestedDate}</CardDescription>
                     </div>
-                    <div className="hidden md:grid grid-cols-2 gap-3 mt-2 shrink-0">
+                    <div className="hidden md:grid grid-cols-[7rem_12rem] gap-3 mt-2 shrink-0">
                         <div className="purchase-summary-facts bg-mist-600 px-4 py-1 rounded-lg min-w-28">
                             <h3 className="text-xs font-bold text-zinc-100">Cost:</h3>
                             <h2 className={`text-base font-bold ${priceColor}`}>{displayPrice()}</h2>
                         </div>
                         <div className="purchase-summary-facts bg-mist-600 px-4 py-1 rounded-lg min-w-28">
-                            <h3 className="text-xs font-bold text-zinc-100">Category:</h3>
-                            <div className="flex items-center gap-2">
-                                {CategoryTitle()}
-                            </div>
+                            <h3 className="text-xs font-bold text-zinc-100">Vendor:</h3>
+                            <h2 className="truncate text-base font-bold text-zinc-100" title={vendor || "Not specified"}>{vendor || "Not specified"}</h2>
                         </div>
                     </div>
                 </div>
@@ -560,7 +558,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                                 <div>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuGroup>
-                                                        <DropdownMenuLabel className="text-zinc-800 font-bold">Admin Actions</DropdownMenuLabel>
+                                                        <DropdownMenuLabel className="text-muted-foreground font-bold">Admin Actions</DropdownMenuLabel>
                                                         <DropdownMenuItem onClick={() => setOverideStatusOpen(true)}>Overide Status</DropdownMenuItem>
                                                         {(userRole == "programDirector" || userRole == "teamAdministrator") && (
                                                             <DropdownMenuItem onClick={() => { updateExpidite(id, "approved") }}>Expedite</DropdownMenuItem>
@@ -613,7 +611,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                         <DialogContent className="bg-mist-400 p-4">
                                             <DialogTitle className="font-jetbrains text-xl font-bold">Mark Order as Received</DialogTitle>
                                             <div className="gap-0 w-full p-0">
-                                                <DialogDescription className="text-zinc-600 text-sm p-0 mt-1">What happened to the item?</DialogDescription>
+                                                <DialogDescription className="text-muted-foreground text-sm p-0 mt-1">What happened to the item?</DialogDescription>
                                                 <Input type="text" value={statusReason} onValueChange={(value) => setReason(String(value))} className="bg-mist-800 rounded-md pl-2 text-sm flex-1 mr-2 text-zinc-100 mt-1 w-full"></Input>
                                             </div>
                                             <div className="flex">

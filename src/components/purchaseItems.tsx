@@ -218,7 +218,7 @@ export default function PurchaseItems({ orders, onPurchased }: PurchaseItemsProp
                                     onFeeChange={(field, value) => updateFee(vendorName, field, value)}
                                 />
                             ))}
-                            <Card className="bg-mist-700 pb-0 p-0 mb-10 p-2">
+                            <Card className="bg-card border border-border pb-0 p-0 mb-10 p-2">
                                 <CardTitle className="text-zinc-100 text-2xl font-bold">Total Spending: ${calculateTotalCost().toFixed(2)}</CardTitle>
                                 <Button onClick={() => submitPurchases()} disabled={submitting || partialOrders.length > 0} className="">Purchase Items</Button>
                             </Card>
@@ -245,8 +245,8 @@ function Vendor({ items, vendorName, orderedIds, fees, toggleItemPurchased, onFe
     }
 
     return (
-        <Card className="bg-mist-700 pb-0 p-0 mb-3">
-            <CardTitle className={`text-zinc-100 text-base p-1 bg-mist-500 ${complete() ? "bg-emerald-600" : "bg-mist-500"}`}>{vendorName}</CardTitle>
+        <Card className="bg-card border border-border pb-0 p-0 mb-3">
+            <CardTitle className={`text-zinc-100 text-base p-1 ${complete() ? "bg-emerald-600" : "bg-secondary"}`}>{vendorName}</CardTitle>
             <div className="p-1 pt-0">
                 <div className="flex flex-col gap-1">
                     {items.map(item => (
@@ -254,24 +254,24 @@ function Vendor({ items, vendorName, orderedIds, fees, toggleItemPurchased, onFe
                     ))}
                 </div>
             </div>
-            <div className="bg-mist-600 w-full p-1 flex gap-4">
+            <div className="bg-muted border-t border-border w-full p-1 flex gap-4">
                 <Field className="w-1/4 h-fit">
                     <FieldLabel className="text-sm text-zinc-100">Tax<span className="text-destructive">*</span>: </FieldLabel>
                     <div className="relative mt-1 mr-2 w-full">
                         <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-zinc-400 pointer-events-none">$</span>
-                        <Input type="text" inputMode="decimal" placeholder="0.00" value={fees.tax} onValueChange={(value) => onFeeChange("tax", value)} className="bg-mist-800 rounded-md pl-5 text-sm text-zinc-100 w-full"></Input>
+                        <Input type="text" inputMode="decimal" placeholder="0.00" value={fees.tax} onValueChange={(value) => onFeeChange("tax", value)} className="bg-card border border-input rounded-md pl-5 text-sm text-zinc-100 w-full"></Input>
                     </div>
                 </Field>
                 <Field className="w-1/4 h-fit">
                     <FieldLabel className="text-sm text-zinc-100">Shipping<span className="text-destructive">*</span>: </FieldLabel>
                     <div className="relative mt-1 mr-2 w-full">
                         <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-zinc-400 pointer-events-none">$</span>
-                        <Input type="text" inputMode="decimal" placeholder="0.00" value={fees.shipping} onValueChange={(value) => onFeeChange("shipping", value)} className="bg-mist-800 rounded-md pl-5 text-sm text-zinc-100 w-full"></Input>
+                        <Input type="text" inputMode="decimal" placeholder="0.00" value={fees.shipping} onValueChange={(value) => onFeeChange("shipping", value)} className="bg-card border border-input rounded-md pl-5 text-sm text-zinc-100 w-full"></Input>
                     </div>
                 </Field>
                 <Field className="w-1/2 h-fit">
                     <FieldLabel className="text-sm text-zinc-100">Order Number: </FieldLabel>
-                    <Input type="text" placeholder="" value={fees.orderNumber} onValueChange={(value) => onFeeChange("orderNumber", value)} className="bg-mist-800 rounded-md pl-2 text-sm flex-1 mr-2 text-zinc-100 mt-1 w-full"></Input>
+                    <Input type="text" placeholder="" value={fees.orderNumber} onValueChange={(value) => onFeeChange("orderNumber", value)} className="bg-card border border-input rounded-md pl-2 text-sm flex-1 mr-2 text-zinc-100 mt-1 w-full"></Input>
                 </Field>
             </div>
         </Card>
