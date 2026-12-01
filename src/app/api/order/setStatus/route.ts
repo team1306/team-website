@@ -60,15 +60,15 @@ export async function POST(request: NextRequest) {
           ? Number(purchase.cost)
           : getCost(items);
 
-        const { data: userRow } = await supabase
+        const { data: requesterRow } = await supabase
           .from('users')
           .select('name, slack_userid')
           .eq('user_id', purchase.requestor)
           .maybeSingle();
 
-        const requesterMention = userRow?.slack_userid
-          ? `<@${userRow.slack_userid.trim()}>`
-          : escapeSlack(userRow?.name ?? "Unknown user");
+        const requesterMention = requesterRow?.slack_userid
+          ? `<@${requesterRow.slack_userid.trim()}>`
+          : escapeSlack(requesterRow?.name ?? "Unknown user");
 
         const requestedDate = new Date(Number(id) * 1000).toLocaleDateString("en-US", {
           timeZone: "America/Chicago",
@@ -93,10 +93,25 @@ export async function POST(request: NextRequest) {
         );
 
         if (status === "selfPurchased") {
-          await postSlackThreadReply(
-            `${requesterMention} has marked the order as self purchased.`,
-            threadTs
-          );
+          const { data: authData } = await supabase.auth.getUser();
+          const purchaserUserId = authData?.user?.id;
+
+          let reply = "Order was marked as Self-Purchased.";
+
+          if (purchaserUserId) {
+            const { data: purchaserRow } = await supabase
+              .from('users')
+              .select('slack_userid')
+              .eq('user_id', purchaserUserId)
+              .maybeSingle();
+
+            const slackUserId = purchaserRow?.slack_userid?.trim();
+            if (slackUserId && /^[UW][A-Z0-9]+$/.test(slackUserId)) {
+              reply = `Purchased by <@${slackUserId}>`;
+            }
+          }
+
+          await postSlackThreadReply(reply, threadTs);
         }
       } catch (err) {
         console.error("Slack main message update failed:", err);
