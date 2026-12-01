@@ -116,8 +116,8 @@ export default function Budget({ currentUser, categories, fetchCategories }: Bud
         const percent = totalBudget > 0 ? Math.min((totalSpent / totalBudget) * 100, 100) : 0;
         const remaining = 100 - percent;
         const hue = budgetHue();
-        const filledColor = `hsl(${hue}, 70%, 40%)`;
-        const unfilledColor = `hsl(${hue}, 70%, 20%)`;
+        const filledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 32%, var(--card))`;
+        const unfilledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 10%, var(--muted))`;
         return {
             background: `linear-gradient(to right, ${filledColor} ${remaining}%, ${unfilledColor} ${remaining}%)`,
         };
@@ -315,8 +315,8 @@ function BudgetCategory({ categoryID, categoryName, categoryPhase, categoryBudge
         const percent = categoryBudget > 0 ? Math.min((categorySpent / categoryBudget) * 100, 100) : 0;
         const remaining = 100 - percent;
         const hue = budgetHue();
-        const filledColor = `hsl(${hue}, 70%, 40%)`;
-        const unfilledColor = `hsl(${hue}, 70%, 20%)`;
+        const filledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 32%, var(--card))`;
+        const unfilledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 10%, var(--muted))`;
         return {
             background: `linear-gradient(to right, ${filledColor} ${remaining}%, ${unfilledColor} ${remaining}%)`,
         };
@@ -404,7 +404,7 @@ function BudgetCategory({ categoryID, categoryName, categoryPhase, categoryBudge
                     <h1 className="text-sm font-bold text-zinc-100 sm:text-lg">{formatMoney(categorySpent)}<span className="mx-1 sm:mx-2">/</span>{formatMoney(categoryBudget)}</h1>
                 </div>
                 {canManageBudget(currentUser) && (
-                    <EllipsisVertical onClick={() => { resetFields(); setOpen(true); }} className="text-zinc-100 ml-auto size-5 self-start hover:text-zinc-200 cursor-pointer" />
+                    <Button variant="ghost" size="icon" aria-label={`Edit ${categoryName}`} onClick={() => { resetFields(); setOpen(true); }} className="ml-auto self-start"><EllipsisVertical aria-hidden="true" /></Button>
                 )}
             </div>
             <Drawer open={open} onOpenChange={(next) => { if (!next) resetFields(); setOpen(next); }} swipeDirection="right" modal={false}>

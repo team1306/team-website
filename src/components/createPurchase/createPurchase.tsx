@@ -100,7 +100,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
         { name: "Remains", value: Math.max(0, selectedCategoryBudget - selectedCategorySpent - orderTotal) },
         { name: "Order Cost", value: orderTotal },
     ];
-    const COLORS = ["#e7000b", "#00bc7d", "#bc7d00ff"];
+    const COLORS = ["var(--chart-1)", "var(--chart-3)", "var(--chart-5)"];
 
     function clearError(key: keyof FormErrors) {
         setErrors((prev) => ({ ...prev, [key]: undefined }));
@@ -285,6 +285,8 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
         return 120;
     }
 
+    const budgetTextColor = `color-mix(in srgb, hsl(${budgetHue()}, 80%, 42%) 75%, var(--foreground))`;
+
     function budgetRemainPercent(): number {
         if (selectedCategoryBudget <= 0) return 0;
         return Math.round(((selectedCategoryBudget - selectedCategorySpent - orderTotal) / selectedCategoryBudget) * 100);
@@ -294,7 +296,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
         <div>
             <Dialog open={isOpen} onOpenChange={handleOpenChange}>
                 <DialogTrigger render={<Button className="cursor-pointer text-base w-full p-3 md:w-fit"><StickyNotePlus className="mr-1" />New Request</Button>}></DialogTrigger>
-                <DialogContent className="bg-red-900 w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] sm:max-w-2xl lg:w-[min(88rem,calc(100vw-2rem))] lg:max-w-none max-h-[calc(100dvh-1rem)] overflow-y-auto overflow-x-hidden p-3 sm:p-4">
+                <DialogContent className="bg-popover w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] sm:max-w-2xl lg:w-[min(88rem,calc(100vw-2rem))] lg:max-w-none max-h-[calc(100dvh-1rem)] overflow-y-auto overflow-x-hidden p-3 sm:p-4">
                     <h1 className="text-2xl text-zinc-100 font-bold">New Order</h1>
                     <div className="flex flex-col lg:flex-row gap-2 items-stretch w-full min-w-0">
                         <Card className="w-full min-w-0 lg:flex-[24_1_0%] gap-0 bg-mist-600 text-zinc-100 pt-0">
@@ -302,7 +304,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
                                 <CardTitle className="ml-2 text-lg font-jetbrains font-bold text-zinc-100">Budget</CardTitle>
                             </Card>
                             <div className="p-2 w-full">
-                                <h1 style={{ color: `hsl(${budgetHue()}, 70%, 50%)` }} className="text-4xl sm:text-5xl font-bold mt-4">${(selectedCategoryBudget - selectedCategorySpent - orderTotal).toFixed(2)}</h1>
+                                <h1 style={{ color: budgetTextColor }} className="text-4xl sm:text-5xl font-bold mt-4">${(selectedCategoryBudget - selectedCategorySpent - orderTotal).toFixed(2)}</h1>
                                 <h2 className="text-lg mt-2">Remains in Robot ({budgetRemainPercent()}%)</h2>
                                 <ResponsiveContainer width="100%" height={260}>
                                     <PieChart>
@@ -400,9 +402,9 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
                             <Card className="w-full gap-0 bg-mist-600 text-zinc-100 p-2 flex-none">
                                 <h2>Order Total:</h2>
                                 <div className="flex">
-                                    <h1 style={{ color: `hsl(${budgetHue()}, 70%, 50%)` }} className="text-2xl font-bold">${orderTotal.toFixed(2)}</h1>
+                                    <h1 style={{ color: budgetTextColor }} className="text-2xl font-bold">${orderTotal.toFixed(2)}</h1>
                                     <div className="ml-auto flex gap-2">
-                                        <Button onClick={() => discard()} className="cursor-pointer w-fit text-base bg-red-700 text-zinc-100 border-0 hover:bg-red-800">Discard</Button>
+                                        <Button variant="destructive" onClick={() => discard()} className="cursor-pointer w-fit text-base border-0">Discard</Button>
                                         <Button onClick={() => submitPurchase()} disabled={submitting} className="cursor-pointer w-fit text-base bg-zinc-100 text-black border-0 hover:bg-zinc-300">Create</Button>
                                     </div>
                                 </div>

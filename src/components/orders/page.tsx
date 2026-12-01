@@ -368,6 +368,7 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
       <div ref={categoryDropdownRef} className="relative">
         <h1 className="font-jetbrians text-sm text-zinc-100 mb-1">Filter by Catagory:</h1>
         <Button
+          variant="secondary"
           onClick={() => setCategoryDropdownOpen((open) => !open)}
           className="bg-mist-500 text-base/6 font-normal h-7 px-2 py-0.5 text-zinc-100 rounded-lg hover:bg-mist-400 cursor-pointer flex items-center gap-2 min-w-48 justify-between"
         >
@@ -428,7 +429,7 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
 
     return (
       <>
-        <Button onClick={() => setFilterDialogOpen(true)} className="bg-mist-500 text-base text-zinc-100 rounded-lg hover:bg-mist-400 cursor-pointer w-full">
+        <Button variant="secondary" onClick={() => setFilterDialogOpen(true)} className="bg-mist-500 text-base text-zinc-100 rounded-lg hover:bg-mist-400 cursor-pointer w-full">
           <SlidersHorizontal className="size-4" />
           Filters
         </Button>
@@ -493,7 +494,7 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
   if (!loading) {
     return (
       <div className="bg-background min-h-screen">
-        <Card className="m-3 mt-4 p-2 bg-mist-700 h-fit gap-0 hidden md:block overflow-visible">
+        <Card className="m-3 mt-4 p-2 bg-card h-fit gap-0 hidden md:block overflow-visible">
           <div className="flex justify-between items-start">
             <div className="flex mb-2">
               <Field>
@@ -533,7 +534,7 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
             <Button onClick={() => { loadPurchases(); }} className="ml-auto mt-auto bg-mist-900 hover:bg-mist-800"><RotateCcw /></Button>
           </div>
         </Card>
-        <Card className="m-3 mt-4 p-2 bg-mist-700 h-fit gap-0 block md:hidden sticky top-0 z-10">
+        <Card className="m-3 mt-4 p-2 bg-card h-fit gap-0 block md:hidden sticky top-0 z-10">
           <div className="justify-between items-start">
             <div className="flex mb-2 w-full">
               <Field className="w-full">
@@ -585,7 +586,7 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
   if (loading || !currentUser) {
     return (
       <div className="bg-background min-h-screen flex flex-col">
-        <Card className="m-3 mt-4 p-2 bg-mist-700 h-fit gap-0 hidden md:block w-full overflow-visible">
+        <Card className="m-3 mt-4 p-2 bg-card h-fit gap-0 hidden md:block w-full overflow-visible">
           <div className="flex justify-between items-start">
             <div className="flex mb-2">
               <Field>
@@ -617,7 +618,7 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
             </div>
           </div>
         </Card>
-        <Card className="m-3 mt-4 p-2 bg-mist-700 h-fit gap-0 block md:hidden sticky top-0 z-10">
+        <Card className="m-3 mt-4 p-2 bg-card h-fit gap-0 block md:hidden sticky top-0 z-10">
           <div className="justify-between items-start">
             <div className="flex mb-2 w-full">
               <Field className="w-full">
