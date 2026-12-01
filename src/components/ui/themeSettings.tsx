@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Settings } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -64,6 +64,20 @@ function persistLocalTheme(themeColor: string, colorMode: ColorMode) {
   } catch { /* Browser storage may be disabled. */ }
 }
 
+type SavedPreferences = { themeColor: string; colorMode: ColorMode }
+
+let lastSavedPreferences: SavedPreferences = {
+  themeColor: DEFAULT_THEME_COLOR,
+  colorMode: "dark",
+}
+
+const savedPreferenceListeners = new Set<(prefs: SavedPreferences) => void>()
+
+function updateSharedSavedPreferences(prefs: SavedPreferences) {
+  lastSavedPreferences = prefs
+  savedPreferenceListeners.forEach((listener) => listener(prefs))
+}
+
 export function ThemeSettings({ userId }: { userId: string }) {
   const supabase = useMemo(() => createClient(), [])
   const [open, setOpen] = useState(false)
@@ -72,14 +86,25 @@ export function ThemeSettings({ userId }: { userId: string }) {
   const [customHex, setCustomHex] = useState<string>(DEFAULT_THEME_COLOR)
   const invalidCustom = custom && !isValidThemeColor(customHex)
   const [colorMode, setColorMode] = useState<ColorMode>("dark")
-  const savedPreferencesRef = useRef<{ themeColor: string; colorMode: ColorMode }>({
-    themeColor: DEFAULT_THEME_COLOR,
-    colorMode: "dark",
-  })
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const [saved, setSaved] = useState(false)
+
+  const syncFormToPreferences = useCallback((prefs: SavedPreferences) => {
+    setThemeColor(prefs.themeColor)
+    setCustomHex(prefs.themeColor)
+    setCustom(!THEME_COLORS.some(theme => theme.value === prefs.themeColor))
+    setColorMode(prefs.colorMode)
+  }, [])
+
+  useEffect(() => {
+    const listener = (prefs: SavedPreferences) => {
+      syncFormToPreferences(prefs)
+    }
+    savedPreferenceListeners.add(listener)
+    return () => { savedPreferenceListeners.delete(listener) }
+  }, [syncFormToPreferences])
 
   useEffect(() => {
     let color: string = DEFAULT_THEME_COLOR
@@ -89,13 +114,13 @@ export function ThemeSettings({ userId }: { userId: string }) {
       if (isValidThemeColor(storedColor)) color = storedColor
       if (window.localStorage.getItem("purchasing-app-color-mode") === "light") mode = "light"
     } catch { /* Use the default theme when browser storage is unavailable. */ }
-    savedPreferencesRef.current = { themeColor: color, colorMode: mode }
+    lastSavedPreferences = { themeColor: color, colorMode: mode }
     applyTheme(color, mode)
   }, [])
 
   useEffect(() => {
-    if (loaded) applyTheme(themeColor, colorMode)
-  }, [themeColor, colorMode, loaded])
+    if (loaded && open) applyTheme(themeColor, colorMode)
+  }, [themeColor, colorMode, loaded, open])
 
   const loadPreferences = useCallback(async () => {
     setError("")
@@ -118,11 +143,7 @@ export function ThemeSettings({ userId }: { userId: string }) {
       const nextMode: ColorMode = savedMode === "light" || savedMode === "dark"
         ? savedMode
         : document.documentElement.classList.contains("dark") ? "dark" : "light"
-      savedPreferencesRef.current = { themeColor: nextColor, colorMode: nextMode }
-      setThemeColor(nextColor)
-      setCustomHex(nextColor)
-      setCustom(!THEME_COLORS.some(theme => theme.value === nextColor))
-      setColorMode(nextMode)
+      updateSharedSavedPreferences({ themeColor: nextColor, colorMode: nextMode })
       applyTheme(nextColor, nextMode)
     } catch {
       setError("Unable to load your appearance settings.")
@@ -155,7 +176,7 @@ export function ThemeSettings({ userId }: { userId: string }) {
         throw new Error(authError?.message ?? "Unable to save your appearance settings.")
       }
 
-      savedPreferencesRef.current = { themeColor, colorMode }
+      updateSharedSavedPreferences({ themeColor, colorMode })
       persistLocalTheme(themeColor, colorMode)
       applyTheme(themeColor, colorMode)
       setSaved(true)
@@ -170,13 +191,11 @@ export function ThemeSettings({ userId }: { userId: string }) {
     <Dialog open={open} onOpenChange={(nextOpen) => {
       setOpen(nextOpen)
       if (nextOpen) {
+        syncFormToPreferences(lastSavedPreferences)
         if (!loaded) void loadPreferences()
       } else {
-        const previous = savedPreferencesRef.current
-        setThemeColor(previous.themeColor)
-        setCustomHex(previous.themeColor)
-        setCustom(!THEME_COLORS.some(theme => theme.value === previous.themeColor))
-        setColorMode(previous.colorMode)
+        const previous = lastSavedPreferences
+        syncFormToPreferences(previous)
         setError("")
         setSaved(false)
         applyTheme(previous.themeColor, previous.colorMode)
