@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from "next/headers";
 import { escapeSlack, postSlackThreadReply, updateSlackMessage } from "@/lib/slack";
+import { getPostHogClient } from "@/lib/posthog-server";
 
 export interface PurchaseDelete {
     id: string | number;
@@ -70,6 +71,21 @@ export async function DELETE(request: NextRequest) {
     if (!deleted || deleted.length === 0) {
         return NextResponse.json({ error: "Auth Error - Access Denied" }, { status: 403 });
     }
+
+    const posthog = getPostHogClient();
+    posthog?.capture({
+        distinctId: user.id,
+        event: "purchase_deleted",
+        properties: {
+            purchase_id: purchaseID,
+            status: purchase.status,
+            category: purchase.catagory,
+            vendor: purchase.vendor,
+            total_cost: purchase.cost,
+            deleted_own_request: purchase.requestor === user.id,
+        },
+    });
+    await posthog?.flush().catch(() => {});
 
     try {
         const { data: deleterRow, error: deleterError } = await supabase

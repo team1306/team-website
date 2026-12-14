@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { getUserInfo } from "./auth/getUserInfo/getUserInfo";
 import { useRouter } from 'next/navigation'
+import posthog from "posthog-js";
 import Navbar from "@/components/ui/navbar";
 
 import Home from "@/components/orders/page";
@@ -72,6 +73,12 @@ export default function App() {
         try {
             const user = await getUserInfo();
             setCurrentUser(user);
+            // Supabase auth user id is the stable distinct id; name/role are person properties.
+            posthog.identify(user.id, {
+                name: user.name,
+                role: user.role,
+                slack_userid: user.slack_userid,
+            });
         } catch (err) {
             console.error("Failed to load user:", err);
             if (err instanceof Error && err.message === "Not authenticated") {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers';
 import { recalculateCategorySpent } from "@/lib/budget";
+import { getPostHogClient } from "@/lib/posthog-server";
 
 interface ItemData {
     id: string;
@@ -108,9 +109,10 @@ export async function POST(request: NextRequest) {
     }
 
     let purchaserMention = "Someone";
+    let userId: string | undefined;
     try {
         const { data: authData } = await supabase.auth.getUser();
-        const userId = authData?.user?.id;
+        userId = authData?.user?.id;
 
         if (userId) {
             const { data: userRow } = await supabase
@@ -186,6 +188,21 @@ export async function POST(request: NextRequest) {
             await postSlackThreadReply(blocks, `${purchaserMention} has marked ${orderName} as purchased.`, order.threadTs);
         }
     } catch (err) {
+    }
+
+    const posthog = getPostHogClient();
+    if (posthog && userId && results.length > 0) {
+        posthog.capture({
+            distinctId: userId,
+            event: 'purchase_marked_ordered',
+            properties: {
+                orders_updated: results.length,
+                orders_fully_purchased: newlyPurchased.length,
+                orders_failed: errors.length,
+                has_order_number: updates.some((u) => !!u.orderNumber),
+            },
+        });
+        await posthog.flush().catch(() => {});
     }
 
     const budgetWarning = await recalculateCategorySpent(touchedCategories);

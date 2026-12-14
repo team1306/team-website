@@ -1,5 +1,6 @@
 'use client'
 import Image from "next/image";
+import posthog from "posthog-js";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
     HoverCard,
@@ -121,6 +122,7 @@ export default function Navbar({ user, setCurrentPage }: user) {
             console.error(error.message);
             return;
         }
+        posthog.reset();
         router.push("/login");
         router.refresh();
     }

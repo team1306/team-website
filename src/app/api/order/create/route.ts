@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
 import { currency, escapeSlack, getCost, buildSlackBlocks, postSlackMessage } from "@/lib/slack";
+import { getPostHogClient } from "@/lib/posthog-server";
+import { logToPostHog } from "@/lib/posthog-logger";
 
 interface ItemData {
   id: string;
@@ -39,6 +41,17 @@ function generateApprovers(totalCost: number, requestorId: string, requestorRole
   });
 }
 
+async function reportDatabaseFailure(error: Error, code: string, requestorId: string) {
+  try {
+    await getPostHogClient()?.captureExceptionImmediate(error, {
+      distinctId: requestorId,
+      properties: { request_path: '/api/order/create', database_error_code: code },
+    });
+  } catch {
+    // The caller still needs to receive the original database failure response.
+  }
+}
+
 export async function POST(request: NextRequest) {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
@@ -67,6 +80,7 @@ export async function POST(request: NextRequest) {
 
   if (userError) {
     console.error("Failed to look up requestor:", userError.message);
+    await reportDatabaseFailure(new Error('Failed to look up purchase requestor'), userError.code, requestorId);
     return NextResponse.json({ error: 'Failed to look up requestor' }, { status: 500 });
   }
 
@@ -90,8 +104,32 @@ export async function POST(request: NextRequest) {
     if (error.code === '42501') {
       return NextResponse.json({ error: 'Auth Error - Acess Denied' }, { status: 403 });
     }
+    await reportDatabaseFailure(new Error('Failed to save purchase request'), error.code, requestorId);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  const posthog = getPostHogClient();
+  posthog?.capture({
+    distinctId: requestorId,
+    event: 'purchase_request_created',
+    properties: {
+      purchase_id: purchaseID,
+      category,
+      vendor,
+      total_cost: totalCost,
+      item_count: items.length,
+      requires_tier_two_approval: totalCost > 250,
+    },
+  });
+  await posthog?.flush().catch(() => {});
+
+  logToPostHog('info', 'Purchase request created', {
+    purchase_id: purchaseID,
+    category,
+    item_count: items.length,
+    total_cost: totalCost,
+    posthogDistinctId: requestorId,
+  });
 
   try {
     const requesterMention = userRow?.slack_userid
@@ -131,6 +169,11 @@ export async function POST(request: NextRequest) {
     }
   } catch (err) {
     console.error("Slack notification failed:", err);
+    logToPostHog('error', 'Slack notification failed for purchase request', {
+      purchase_id: purchaseID,
+      error_message: err instanceof Error ? err.message : 'unknown error',
+      posthogDistinctId: requestorId,
+    });
   }
 
   return NextResponse.json({ message: 'Success' }, { status: 200 });

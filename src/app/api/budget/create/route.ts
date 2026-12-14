@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
+import { getPostHogClient } from "@/lib/posthog-server";
 
 interface ItemData {
     categoryName: string;
@@ -30,6 +31,23 @@ export async function POST(request: NextRequest) {
     })
 
     if (!error) {
+        const posthog = getPostHogClient();
+        if (posthog) {
+            const { data: authData } = await supabase.auth.getUser();
+            const userId = authData?.user?.id;
+            if (userId) {
+                posthog.capture({
+                    distinctId: userId,
+                    event: 'budget_category_created',
+                    properties: {
+                        category_phase: categoryPhase,
+                        category_budget: categoryBudget,
+                        enabled: enabled ?? null,
+                    },
+                });
+                await posthog.flush().catch(() => {});
+            }
+        }
         return NextResponse.json({ message: 'Success' }, { status: 200 });
     }
     else {

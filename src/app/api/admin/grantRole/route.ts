@@ -1,6 +1,7 @@
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
+import { getPostHogClient } from "@/lib/posthog-server";
 
 const VALID_ROLES = [
     "teamAdministrator",
@@ -42,6 +43,21 @@ export async function POST(request: NextRequest) {
         if (error) {
             console.error("Failed to update role:", error);
             return Response.json({ error: error.message }, { status: 403 });
+        }
+
+        const posthog = getPostHogClient();
+        const adminId = authData?.user?.id;
+        if (posthog && adminId) {
+            posthog.capture({
+                distinctId: adminId,
+                event: "user_role_granted",
+                properties: {
+                    target_user_id: uuid,
+                    new_role: role,
+                    self_change: adminId === uuid,
+                },
+            });
+            await posthog.flush().catch(() => {});
         }
 
         return Response.json(data);
