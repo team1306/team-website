@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getUserInfo } from "./auth/getUserInfo/getUserInfo";
 import { useRouter } from 'next/navigation'
 import Navbar from "@/components/ui/navbar";
@@ -85,12 +85,28 @@ export default function App() {
     }
 
     const [purchases, setPurchases] = useState<PurchaseData[]>([]);
-    async function loadPurchases(): Promise<PurchaseData[]> {
-        const res = await fetch('/api/order/getOrders', { cache: 'no-store' });
-        const data = await res.json();
-        const loadedPurchases = data.parsed ?? [];
-        setPurchases(loadedPurchases);
-        return loadedPurchases;
+    const latestPurchasesRequest = useRef<Promise<PurchaseData[] | null> | null>(null);
+
+    function loadPurchases(): Promise<PurchaseData[] | null> {
+        const request: Promise<PurchaseData[] | null> = fetch('/api/order/getOrders', { cache: 'no-store' })
+            .then(async (response) => {
+                if (!response.ok) throw new Error(`Failed to load orders (${response.status})`);
+                const { parsed } = await response.json();
+                if (!Array.isArray(parsed)) throw new Error("Invalid order list");
+                return parsed as PurchaseData[];
+            })
+            .catch((error: unknown) => {
+                console.error("Failed to load purchases:", error);
+                return null;
+            })
+            .then((loadedPurchases) => {
+                if (latestPurchasesRequest.current !== request) return latestPurchasesRequest.current;
+                if (loadedPurchases) setPurchases(loadedPurchases);
+                return loadedPurchases;
+            });
+
+        latestPurchasesRequest.current = request;
+        return request;
     }
 
     const [users, setUsers] = useState<UserData[] | null>(null);

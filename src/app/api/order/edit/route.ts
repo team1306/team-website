@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
 import { purchaserSlackID } from "@/lib/constants";
+import { generateApprovers, isPurchasedOrder } from "@/lib/orderPolicy";
 
 interface ItemData {
   id: string;
@@ -25,22 +26,6 @@ export interface OrderData {
   reason?: string;
   clearApprovers?: boolean;
   expidited?: string;
-}
-
-function generateApprovers(items: ItemData[]) {
-  if (getCost(items) > 250) {
-    return ([
-      { approverName: "", approverPicture: "", requiredRole: "studentLead", approved: false },
-      { approverName: "", approverPicture: "", requiredRole: "mentorLead", approved: false },
-      { approverName: "", approverPicture: "", requiredRole: "president", approved: false },
-    ]);
-  }
-  else {
-    return ([
-      { approverName: "", approverPicture: "", requiredRole: "studentLead", approved: false },
-      { approverName: "", approverPicture: "", requiredRole: "mentor", approved: false },
-    ]);
-  }
 }
 
 function diffItems(oldItems: ItemData[], newItems: ItemData[]): string[] {
@@ -96,6 +81,10 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: 'id not found' }, { status: 400 });
   }
 
+  if (items !== undefined && (!Array.isArray(items) || items.length === 0)) {
+    return NextResponse.json({ error: 'Add at least one item' }, { status: 400 });
+  }
+
   const updateObj: Record<string, unknown> = {};
 
   if (title !== undefined) updateObj.requestName = title;
@@ -106,16 +95,9 @@ export async function PATCH(request: NextRequest) {
   if (reason !== undefined) updateObj.reason = reason;
   if (expidited !== undefined) updateObj.expidited = expidited;
 
-  if (clearApprovers == true && items) {
-    updateObj.approvers = generateApprovers(items);
-  }
-
   if (items !== undefined) {
     updateObj.items = items;
     updateObj.cost = cost !== undefined ? cost : getCost(items);
-    if (clearApprovers) {
-      updateObj.approvers = generateApprovers(items);
-    }
   } else if (cost !== undefined) {
     updateObj.cost = cost;
   }
@@ -136,6 +118,44 @@ export async function PATCH(request: NextRequest) {
 
   if (!existing) {
     return NextResponse.json({ error: 'No purchase found with that id' }, { status: 404 });
+  }
+
+  const markingReceived = existing.status === "purchased" && status === "recived" &&
+    Object.keys(updateObj).every((field) => field === "status" || field === "reason");
+
+  if (isPurchasedOrder(existing.status) && !markingReceived) {
+    return NextResponse.json({ error: "This order can no longer be edited after purchase" }, { status: 409 });
+  }
+
+  if (items !== undefined) {
+    // Keep stored fields such as purchasing progress on the items retained by the edit.
+    const existingItems = (existing.items ?? []) as ItemData[];
+    const existingItemsById = new Map(existingItems.map((item) => [item.id, item]));
+    updateObj.items = items.map((item) => ({ ...existingItemsById.get(item.id), ...item }));
+
+    if (clearApprovers) {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      const editorId = authData.user?.id;
+      if (authError || !editorId) {
+        return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+      }
+
+      let requestorRole: string | null = null;
+      if (editorId === existing.requestor && (requestor === undefined || requestor === editorId)) {
+        const { data: profile, error: profileError } = await supabase
+          .from("users")
+          .select("role")
+          .eq("user_id", editorId)
+          .maybeSingle();
+        if (profileError) {
+          return NextResponse.json({ error: "Failed to look up requestor" }, { status: 500 });
+        }
+        requestorRole = profile?.role ?? null;
+      }
+
+      updateObj.approvers = generateApprovers(getCost(items), editorId, requestorRole);
+      updateObj.status ??= "needsAproval";
+    }
   }
 
   // Keep expedite attribution in the existing approval JSON, separate from
@@ -194,16 +214,25 @@ export async function PATCH(request: NextRequest) {
     }
   }
 
-  const { error } = await supabase
+  const update = supabase
     .from('purchases')
     .update(updateObj)
     .eq('purchaseID', id);
+
+  const matchingStatus = existing.status === null
+    ? update.is('status', null)
+    : update.eq('status', existing.status);
+  const { data: updatedPurchase, error } = await matchingStatus.select('purchaseID').maybeSingle();
 
   if (error) {
     if (error.code === '42501') {
       return NextResponse.json({ error: 'Auth Error - Acess Denied' }, { status: 403 });
     }
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (!updatedPurchase) {
+    return NextResponse.json({ error: 'Unable to update this order' }, { status: 403 });
   }
 
   const affectsSpending =

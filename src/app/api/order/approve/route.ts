@@ -149,11 +149,15 @@ export async function POST(request: NextRequest) {
             status: newStatus,
         })
         .eq("purchaseID", itemID)
+        .eq("status", purchase.status)
         .select()
-        .single();
+        .maybeSingle();
 
     if (updateError) {
         return NextResponse.json({ error: "Failed to update purchase" }, { status: 500 });
+    }
+    if (!updated) {
+        return NextResponse.json({ error: "Purchase changed, try again" }, { status: 409 });
     }
 
     after(async () => {

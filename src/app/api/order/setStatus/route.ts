@@ -3,6 +3,7 @@ import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
 import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
+import { isPurchasedOrder } from "@/lib/orderPolicy";
 
 export interface RequestInfo {
   id: string;
@@ -25,13 +26,31 @@ export async function POST(request: NextRequest) {
     const body: RequestInfo = await request.json();
     const { id, status } = body;
 
-    const { data, error } = await supabase
+    const { data: existing, error: lookupError } = await supabase
       .from('purchases')
-      .update({
-        status: status
-      })
+      .select('status')
       .eq('purchaseID', id)
-      .select();
+      .maybeSingle();
+
+    if (lookupError) {
+      return NextResponse.json({ error: lookupError.message }, { status: 500 });
+    }
+    if (!existing) {
+      return NextResponse.json({ error: 'No purchase found with that id' }, { status: 404 });
+    }
+    if (isPurchasedOrder(existing.status)) {
+      return NextResponse.json({ error: 'Status overrides are unavailable after purchase' }, { status: 409 });
+    }
+
+    const update = supabase
+      .from('purchases')
+      .update({ status })
+      .eq('purchaseID', id);
+
+    const matchingStatus = existing.status === null
+      ? update.is('status', null)
+      : update.eq('status', existing.status);
+    const { data, error } = await matchingStatus.select();
 
     if (error) {
       console.error(error);
@@ -39,7 +58,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!data || data.length === 0) {
-      return NextResponse.json({ error: 'No purchase found with that id' }, { status: 404 });
+      return NextResponse.json({ error: 'Unable to update this order. Refresh and try again.' }, { status: 409 });
     }
 
     const budgetError = await recalculateCategorySpent(data.map((row) => row.catagory));

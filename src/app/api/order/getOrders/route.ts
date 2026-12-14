@@ -8,6 +8,7 @@ interface ItemData {
   ItemCost: number;
   ItemQuantity: number;
   ItemLink: string;
+  comments?: string;
 }
 
 interface Approver {
@@ -54,6 +55,7 @@ function parsePurchases(
       ItemCost: item.ItemCost,
       ItemQuantity: item.ItemQuantity,
       ItemLink: item.ItemLink,
+      ...(typeof item.comments === "string" && { comments: item.comments }),
     })),
     vendor: row.vendor,
     reason: row.reason ?? "",

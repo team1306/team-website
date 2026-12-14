@@ -149,7 +149,7 @@ type HomeProps = {
   currentUser: UserData;
   onCreate: () => void;
   purchases: PurchaseData[];
-  loadPurchases: () => void;
+  loadPurchases: () => Promise<PurchaseData[] | null>;
 };
 
 export default function Home({ currentUser, onCreate, purchases, loadPurchases }: HomeProps) {
