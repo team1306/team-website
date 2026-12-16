@@ -95,14 +95,7 @@ export async function PATCH(request: NextRequest) {
   if (reason !== undefined) updateObj.reason = reason;
   if (expidited !== undefined) updateObj.expidited = expidited;
 
-  if (items !== undefined) {
-    updateObj.items = items;
-    updateObj.cost = cost !== undefined ? cost : getCost(items);
-  } else if (cost !== undefined) {
-    updateObj.cost = cost;
-  }
-
-  if (Object.keys(updateObj).length === 0) {
+  if (items === undefined && cost === undefined && Object.keys(updateObj).length === 0) {
     return NextResponse.json({ error: 'no updates found' }, { status: 400 });
   }
 
@@ -121,41 +114,64 @@ export async function PATCH(request: NextRequest) {
   }
 
   const markingReceived = existing.status === "purchased" && status === "recived" &&
+    items === undefined && cost === undefined &&
     Object.keys(updateObj).every((field) => field === "status" || field === "reason");
 
   if (isPurchasedOrder(existing.status) && !markingReceived) {
     return NextResponse.json({ error: "This order can no longer be edited after purchase" }, { status: 409 });
   }
 
+  let nextCost = cost;
+  let itemsChanged = false;
   if (items !== undefined) {
-    // Keep stored fields such as purchasing progress on the items retained by the edit.
+    // Match by ID so reordering or omitting stored purchasing progress is harmless.
     const existingItems = (existing.items ?? []) as ItemData[];
-    const existingItemsById = new Map(existingItems.map((item) => [item.id, item]));
-    updateObj.items = items.map((item) => ({ ...existingItemsById.get(item.id), ...item }));
-
-    if (clearApprovers) {
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      const editorId = authData.user?.id;
-      if (authError || !editorId) {
-        return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    const remaining = new Map(existingItems.map((item) => [item.id, item]));
+    const mergedItems = items.map((item) => {
+      const previous = remaining.get(item.id);
+      remaining.delete(item.id);
+      const merged = { ...previous, ...item };
+      if (!previous || previous.ItemName !== merged.ItemName ||
+          previous.ItemCost !== merged.ItemCost || previous.ItemQuantity !== merged.ItemQuantity ||
+          previous.ItemLink !== merged.ItemLink) {
+        itemsChanged = true;
       }
+      return merged;
+    });
+    itemsChanged ||= remaining.size > 0 || existingItems.length !== items.length;
+    updateObj.items = mergedItems;
+    nextCost = getCost(mergedItems);
+  }
 
-      let requestorRole: string | null = null;
-      if (editorId === existing.requestor && (requestor === undefined || requestor === editorId)) {
-        const { data: profile, error: profileError } = await supabase
-          .from("users")
-          .select("role")
-          .eq("user_id", editorId)
-          .maybeSingle();
-        if (profileError) {
-          return NextResponse.json({ error: "Failed to look up requestor" }, { status: 500 });
-        }
-        requestorRole = profile?.role ?? null;
-      }
-
-      updateObj.approvers = generateApprovers(getCost(items), editorId, requestorRole);
-      updateObj.status ??= "needsAproval";
+  if (nextCost !== undefined) {
+    if (!Number.isFinite(nextCost) || nextCost < 0) {
+      return NextResponse.json({ error: "Invalid order cost" }, { status: 400 });
     }
+    updateObj.cost = nextCost;
+  }
+
+  if (nextCost !== undefined && (itemsChanged || nextCost !== existing.cost || clearApprovers === true)) {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const editorId = authData.user?.id;
+    if (authError || !editorId) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+
+    let requestorRole: string | null = null;
+    if (editorId === existing.requestor && (requestor === undefined || requestor === editorId)) {
+      const { data: profile, error: profileError } = await supabase
+        .from("users")
+        .select("role")
+        .eq("user_id", editorId)
+        .maybeSingle();
+      if (profileError) {
+        return NextResponse.json({ error: "Failed to look up requestor" }, { status: 500 });
+      }
+      requestorRole = profile?.role ?? null;
+    }
+
+    updateObj.approvers = generateApprovers(nextCost, editorId, requestorRole);
+    updateObj.status = "needsAproval";
   }
 
   // Keep expedite attribution in the existing approval JSON, separate from
@@ -252,7 +268,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   after(async () => {
-    const threadTs: string | null = (existing as any)["slack-thread-id"] ?? null;
+    const threadTs: string | null = existing["slack-thread-id"] ?? null;
 
     try {
       let cachedEditorMention: string | null = null;

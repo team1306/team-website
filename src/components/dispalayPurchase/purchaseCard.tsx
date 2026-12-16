@@ -508,7 +508,6 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                         category: itemCatagory,
                         vendor: orderVendor,
                         items: draftItems,
-                        clearApprovers: true,
                     }),
                 });
                 if (!response.ok) {
