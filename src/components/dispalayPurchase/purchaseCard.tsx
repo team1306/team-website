@@ -1,5 +1,5 @@
 'use client'
-import { canApproveRole, canEditStatus, canSelfPurchase, isAmazonVendor, isOrderAdmin, isPurchasedOrder } from "@/lib/orderPolicy";
+import { canApproveRole, canEditOrderDetails, canEditStatus, canSelfPurchase, isAmazonVendor, isOrderAdmin, isPurchasedOrder } from "@/lib/orderPolicy";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { EllipsisVertical, Plus } from "lucide-react"
@@ -206,7 +206,7 @@ export default function Purchase({ id, itemName, cost, requestor, requestorId, c
     const canChangeStatus = (next: string) => canEditStatus(status, next, userRole, isRequestor);
     const orderAdmin = isOrderAdmin(userRole);
     const purchased = isPurchasedOrder(status);
-    const canEditOrder = status === "needsAproval" || status === "approved";
+    const canEditOrder = canEditOrderDetails(status);
     const editMode = editing && canEditOrder;
     const visibleItems = editMode ? draftItems : items;
 

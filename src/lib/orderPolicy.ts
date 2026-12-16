@@ -8,6 +8,10 @@ export function isOrderAdmin(role?: string | null): boolean {
   return role === "president" || role === "programDirector" || role === "teamAdministrator";
 }
 
+export function canEditOrderDetails(status: string | null): boolean {
+  return status === "needsAproval" || status === "approved";
+}
+
 export function isPurchasedOrder(status: string | null): boolean {
   return status === "purchased" || status === "selfPurchased" || status === "recived";
 }

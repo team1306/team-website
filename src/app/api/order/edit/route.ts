@@ -5,7 +5,7 @@ import { cookies } from 'next/headers'
 import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
 import { purchaserSlackID } from "@/lib/constants";
-import { canEditStatus, isOrderAdmin, generateApprovers, isPurchasedOrder } from "@/lib/orderPolicy";
+import { canEditOrderDetails, canEditStatus, isOrderAdmin, generateApprovers, isPurchasedOrder } from "@/lib/orderPolicy";
 
 interface ItemData {
   id: string;
@@ -134,6 +134,14 @@ export async function PATCH(request: NextRequest) {
 
   if (isPurchasedOrder(existing.status) && !markingReceived) {
     return NextResponse.json({ error: "This order can no longer be edited after purchase" }, { status: 409 });
+  }
+
+  const editingDetails = [title, requestor, category, vendor, items, cost].some(value => value !== undefined);
+  if (editingDetails && !canEditOrderDetails(existing.status)) {
+    return NextResponse.json({ error: "Only pending or approved orders can be edited" }, { status: 409 });
+  }
+  if (editingDetails && status !== undefined) {
+    return NextResponse.json({ error: "Save order edits separately from status changes" }, { status: 400 });
   }
 
   let nextCost = cost;
