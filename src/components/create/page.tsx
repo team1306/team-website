@@ -31,6 +31,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import Item from "@/components/createPurchase/itemCard";
 import { toast } from "@/components/ui/toast";
 import { useEffect } from "react";
+import { budgetHue } from "@/lib/constants";
 
 interface UserData {
     id: string;
@@ -176,16 +177,11 @@ export default function Create({ currentUser, onDiscard }: CreateProps) {
     const selectedCategoryBudget = categories.find((c) => c.categoryID === catagory)?.categoryBudget ?? 0;
     const selectedCategorySpent = categories.find((c) => c.categoryID === catagory)?.categorySpent ?? 0;
 
-    function budgetHue(): number {
-        if (selectedCategoryBudget <= 0) return 220;
-        const percent = ((selectedCategorySpent + orderTotal) / selectedCategoryBudget) * 100;
-        if (percent >= 100) return 0;
-        if (percent >= 75) return 20;
-        if (percent >= 50) return 50;
-        return 120;
-    }
-
-    const budgetTextColor = `color-mix(in srgb, hsl(${budgetHue()}, 80%, 42%) 75%, var(--foreground))`;
+    const hue = budgetHue({
+        totalBudget: selectedCategoryBudget,
+        totalSpent: selectedCategorySpent + orderTotal,
+    });
+    const budgetTextColor = `color-mix(in srgb, hsl(${hue}, 80%, 42%) 75%, var(--foreground))`;
 
     function budgetRemainPercent(): number {
         if (selectedCategoryBudget <= 0) return 0;

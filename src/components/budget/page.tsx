@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ExportPurchases } from "@/components/exportPurchases";
+import { budgetHue } from "@/lib/constants";
 
 const ALLOWED_PHASES = ["Offseason", "Season", "Champs"];
 const MANAGER_ROLES = ["treasurer", "president", "programDirector", "teamAdministrator"];
@@ -88,6 +89,17 @@ interface BudgetPage {
     fetchCategories: () => void;
 }
 
+function budgetFill(totalBudget: number, totalSpent: number): React.CSSProperties {
+    const percent = totalBudget > 0 ? Math.min((totalSpent / totalBudget) * 100, 100) : 0;
+    const remaining = 100 - percent;
+    const hue = budgetHue({ totalBudget, totalSpent });
+    const filledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 32%, var(--card))`;
+    const unfilledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 10%, var(--muted))`;
+    return {
+        background: `linear-gradient(to right, ${filledColor} ${remaining}%, ${unfilledColor} ${remaining}%)`,
+    };
+}
+
 export default function Budget({ currentUser, categories, fetchCategories }: BudgetPage){
 
 
@@ -103,31 +115,11 @@ export default function Budget({ currentUser, categories, fetchCategories }: Bud
     const totalSpent = findTotalSpent();
     const canManage = canManageBudget(currentUser);
 
-    function budgetHue(): number {
-        if (totalBudget <= 0) return 220;
-        const percent = (totalSpent / totalBudget) * 100;
-        if (percent >= 100) return 0;
-        if (percent >= 75) return 20;
-        if (percent >= 50) return 50;
-        return 120;
-    }
-
-    function budgetFill(): React.CSSProperties {
-        const percent = totalBudget > 0 ? Math.min((totalSpent / totalBudget) * 100, 100) : 0;
-        const remaining = 100 - percent;
-        const hue = budgetHue();
-        const filledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 32%, var(--card))`;
-        const unfilledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 10%, var(--muted))`;
-        return {
-            background: `linear-gradient(to right, ${filledColor} ${remaining}%, ${unfilledColor} ${remaining}%)`,
-        };
-    }
-
     return (
         <div>
             <Card className="p-2 bg-mist-700 m-3 gap-0">
                 <CardDescription className="text-mist-200 text-2xl mb-0 font-bold">Total Season Spending:</CardDescription>
-                <div className="rounded-md mt-2 mb-2" style={budgetFill()}>
+                <div className="rounded-md mt-2 mb-2" style={budgetFill(totalBudget, totalSpent)}>
                     <h1 className="text-lg font-bold text-zinc-100 p-1">{formatMoney(totalSpent)}<span className="mx-2">/</span>{formatMoney(totalBudget)}</h1>
                 </div>
             </Card>
@@ -302,26 +294,6 @@ function BudgetCategory({ categoryID, categoryName, categoryPhase, categoryBudge
         }
     }
 
-    function budgetHue(): number {
-        if (categoryBudget <= 0) return 220;
-        const percent = (categorySpent / categoryBudget) * 100;
-        if (percent >= 100) return 0;
-        if (percent >= 75) return 20;
-        if (percent >= 50) return 50;
-        return 120;
-    }
-
-    function budgetFill(): React.CSSProperties {
-        const percent = categoryBudget > 0 ? Math.min((categorySpent / categoryBudget) * 100, 100) : 0;
-        const remaining = 100 - percent;
-        const hue = budgetHue();
-        const filledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 32%, var(--card))`;
-        const unfilledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 10%, var(--muted))`;
-        return {
-            background: `linear-gradient(to right, ${filledColor} ${remaining}%, ${unfilledColor} ${remaining}%)`,
-        };
-    }
-
     function handleNameChange(value: string) {
         setName(value);
         setFieldErrors(prev => ({ ...prev, name: undefined }));
@@ -400,7 +372,7 @@ function BudgetCategory({ categoryID, categoryName, categoryPhase, categoryBudge
                 <div className="min-w-0 gap-0">
                     <CardTitle className="text-zinc-100 text-xl m-0 font-bold">{categoryName}</CardTitle>
                 </div>
-                <div className="p-2 rounded-md sm:ml-1" style={budgetFill()}>
+                <div className="p-2 rounded-md sm:ml-1" style={budgetFill(categoryBudget, categorySpent)}>
                     <h1 className="text-sm font-bold text-zinc-100 sm:text-lg">{formatMoney(categorySpent)}<span className="mx-1 sm:mx-2">/</span>{formatMoney(categoryBudget)}</h1>
                 </div>
                 {canManageBudget(currentUser) && (
