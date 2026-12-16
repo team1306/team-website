@@ -1,4 +1,5 @@
 'use client'
+import { budgetHue, remainingBudget, remainingPercent } from "@/lib/budgetMath";
 import {
     Dialog,
     DialogContent,
@@ -97,7 +98,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
 
     const data = [
         { name: "Spent", value: selectedCategorySpent },
-        { name: "Remains", value: Math.max(0, selectedCategoryBudget - selectedCategorySpent - orderTotal) },
+        { name: "Remains", value: Math.max(0, remainingBudget(selectedCategoryBudget, selectedCategorySpent, orderTotal)) },
         { name: "Order Cost", value: orderTotal },
     ];
     const COLORS = ["var(--chart-1)", "var(--chart-3)", "var(--chart-5)"];
@@ -276,21 +277,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
         }
     }
 
-    function budgetHue(): number {
-        if (selectedCategoryBudget <= 0) return 205;
-        const percent = ((selectedCategorySpent + orderTotal) / selectedCategoryBudget) * 100;
-        if (percent >= 100) return 0;
-        if (percent >= 75) return 20;
-        if (percent >= 50) return 50;
-        return 120;
-    }
-
-    const budgetTextColor = `color-mix(in srgb, hsl(${budgetHue()}, 80%, 42%) 75%, var(--foreground))`;
-
-    function budgetRemainPercent(): number {
-        if (selectedCategoryBudget <= 0) return 0;
-        return Math.round(((selectedCategoryBudget - selectedCategorySpent - orderTotal) / selectedCategoryBudget) * 100);
-    }
+    const budgetTextColor = `color-mix(in srgb, hsl(${budgetHue(selectedCategoryBudget, selectedCategorySpent + orderTotal, 205)}, 80%, 42%) 75%, var(--foreground))`;
 
     return (
         <div>
@@ -304,8 +291,8 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
                                 <CardTitle className="ml-2 text-lg font-jetbrains font-bold text-zinc-100">Budget</CardTitle>
                             </Card>
                             <div className="p-2 w-full">
-                                <h1 style={{ color: budgetTextColor }} className="text-4xl sm:text-5xl font-bold mt-4">${(selectedCategoryBudget - selectedCategorySpent - orderTotal).toFixed(2)}</h1>
-                                <h2 className="text-lg mt-2">Remains in Robot ({budgetRemainPercent()}%)</h2>
+                                <h1 style={{ color: budgetTextColor }} className="text-4xl sm:text-5xl font-bold mt-4">${remainingBudget(selectedCategoryBudget, selectedCategorySpent, orderTotal).toFixed(2)}</h1>
+                                <h2 className="text-lg mt-2">Remains in Robot ({remainingPercent(selectedCategoryBudget, selectedCategorySpent, orderTotal)}%)</h2>
                                 <ResponsiveContainer width="100%" height={260}>
                                     <PieChart>
                                         <Pie

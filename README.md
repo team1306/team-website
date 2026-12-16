@@ -1,5 +1,14 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Unit tests
+
+Run `npm test` for a single pass, `npm run test:watch` while editing, or
+`npm run test:coverage` for a report in `coverage/index.html`.
+The Node tests in `tests/unit` exercise pure business rules without credentials,
+network requests, a dev server, or database access. The coverage command
+requires 90% statements and 85% branches across the modules in
+`vitest.config.mts`. It does not measure API, React or database behavior.
+
 ## Getting Started
 
 First, run the development server:

@@ -1,3 +1,4 @@
+import { createApprovers } from "@/lib/approvals"
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
@@ -17,26 +18,6 @@ export interface PurchaseCreate {
   category: string;
   items: ItemData[];
   vendor: string;
-}
-
-function generateApprovers(totalCost: number, requestorId: string, requestorRole: string | null) {
-  const isTierTwo = totalCost > 250;
-  const mentorRole = isTierTwo ? "mentorLead" : "mentor";
-  const requiredRoles = isTierTwo
-    ? ["studentLead", mentorRole, "president"]
-    : ["studentLead", mentorRole];
-
-  let approvalRole = requestorRole;
-  if (requestorRole === "president" && !isTierTwo) {
-    approvalRole = "studentLead";
-  } else if (requestorRole === "mentorLead" || requestorRole === "programDirector") {
-    approvalRole = mentorRole;
-  }
-
-  return requiredRoles.map((requiredRole) => {
-    const approved = requiredRole === approvalRole;
-    return { approved, approver: approved ? requestorId : "", requiredRole };
-  });
 }
 
 export async function POST(request: NextRequest) {
@@ -81,7 +62,7 @@ export async function POST(request: NextRequest) {
     catagory: category,
     status: 'needsAproval',
     items: items,
-    approvers: generateApprovers(totalCost, requestorId, userRow?.role ?? null),
+    approvers: createApprovers(totalCost, requestorId, userRow?.role ?? null),
     vendor: vendor,
     reason: "",
   })

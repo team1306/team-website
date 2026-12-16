@@ -1,3 +1,5 @@
+import { resetApprovers } from "@/lib/approvals"
+import { diffItems } from "@/lib/orderItems"
 import { after, NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
@@ -27,64 +29,6 @@ export interface OrderData {
   expidited?: string;
 }
 
-function generateApprovers(items: ItemData[]) {
-  if (getCost(items) > 250) {
-    return ([
-      { approverName: "", approverPicture: "", requiredRole: "studentLead", approved: false },
-      { approverName: "", approverPicture: "", requiredRole: "mentorLead", approved: false },
-      { approverName: "", approverPicture: "", requiredRole: "president", approved: false },
-    ]);
-  }
-  else {
-    return ([
-      { approverName: "", approverPicture: "", requiredRole: "studentLead", approved: false },
-      { approverName: "", approverPicture: "", requiredRole: "mentor", approved: false },
-    ]);
-  }
-}
-
-function diffItems(oldItems: ItemData[], newItems: ItemData[]): string[] {
-  const oldMap = new Map(oldItems.map((item) => [item.id, item]));
-  const newMap = new Map(newItems.map((item) => [item.id, item]));
-  const lines: string[] = [];
-
-  for (const item of newItems) {
-    const old = oldMap.get(item.id);
-    const name = escapeSlack(item.ItemName);
-
-    if (!old) {
-      lines.push(`Added ${name} (qty ${item.ItemQuantity}, ${currency.format(item.ItemCost)})`);
-      continue;
-    }
-
-    const changes: string[] = [];
-    if (old.ItemName !== item.ItemName) {
-      changes.push(`name "${escapeSlack(old.ItemName)}" → "${name}"`);
-    }
-    if (old.ItemQuantity !== item.ItemQuantity) {
-      changes.push(`qty ${old.ItemQuantity} → ${item.ItemQuantity}`);
-    }
-    if (old.ItemCost !== item.ItemCost) {
-      changes.push(`cost ${currency.format(old.ItemCost)} → ${currency.format(item.ItemCost)}`);
-    }
-    if (old.ItemLink !== item.ItemLink) {
-      changes.push(`link updated`);
-    }
-
-    if (changes.length > 0) {
-      lines.push(`Edited ${name}: ${changes.join(", ")}`);
-    }
-  }
-
-  for (const item of oldItems) {
-    if (!newMap.has(item.id)) {
-      lines.push(`Removed ${escapeSlack(item.ItemName)}`);
-    }
-  }
-
-  return lines;
-}
-
 export async function PATCH(request: NextRequest) {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
@@ -107,14 +51,14 @@ export async function PATCH(request: NextRequest) {
   if (expidited !== undefined) updateObj.expidited = expidited;
 
   if (clearApprovers == true && items) {
-    updateObj.approvers = generateApprovers(items);
+    updateObj.approvers = resetApprovers(items);
   }
 
   if (items !== undefined) {
     updateObj.items = items;
     updateObj.cost = cost !== undefined ? cost : getCost(items);
     if (clearApprovers) {
-      updateObj.approvers = generateApprovers(items);
+      updateObj.approvers = resetApprovers(items);
     }
   } else if (cost !== undefined) {
     updateObj.cost = cost;

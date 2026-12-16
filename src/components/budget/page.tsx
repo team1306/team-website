@@ -1,4 +1,5 @@
 'use client'
+import { budgetHue, budgetTotals } from "@/lib/budgetMath";
 import { useEffect, useState } from "react";
 import { Card, CardTitle, CardDescription } from "@/components/ui/card";
 import {
@@ -95,27 +96,13 @@ export default function Budget({ currentUser, categories, fetchCategories }: Bud
         return categories.filter((category) => category.categoryPhase === phase);
     }
 
-    const findTotalSpent = (): number => categories.reduce((sum, category) => sum + category.categorySpent, 0);
-
-    const findTotalBudget = (): number => categories.reduce((sum, category) => sum + category.categoryBudget, 0);
-
-    const totalBudget = findTotalBudget();
-    const totalSpent = findTotalSpent();
+    const { totalBudget, totalSpent } = budgetTotals(categories);
     const canManage = canManageBudget(currentUser);
-
-    function budgetHue(): number {
-        if (totalBudget <= 0) return 220;
-        const percent = (totalSpent / totalBudget) * 100;
-        if (percent >= 100) return 0;
-        if (percent >= 75) return 20;
-        if (percent >= 50) return 50;
-        return 120;
-    }
 
     function budgetFill(): React.CSSProperties {
         const percent = totalBudget > 0 ? Math.min((totalSpent / totalBudget) * 100, 100) : 0;
         const remaining = 100 - percent;
-        const hue = budgetHue();
+        const hue = budgetHue(totalBudget, totalSpent);
         const filledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 32%, var(--card))`;
         const unfilledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 10%, var(--muted))`;
         return {
@@ -302,19 +289,10 @@ function BudgetCategory({ categoryID, categoryName, categoryPhase, categoryBudge
         }
     }
 
-    function budgetHue(): number {
-        if (categoryBudget <= 0) return 220;
-        const percent = (categorySpent / categoryBudget) * 100;
-        if (percent >= 100) return 0;
-        if (percent >= 75) return 20;
-        if (percent >= 50) return 50;
-        return 120;
-    }
-
     function budgetFill(): React.CSSProperties {
         const percent = categoryBudget > 0 ? Math.min((categorySpent / categoryBudget) * 100, 100) : 0;
         const remaining = 100 - percent;
-        const hue = budgetHue();
+        const hue = budgetHue(categoryBudget, categorySpent);
         const filledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 32%, var(--card))`;
         const unfilledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 10%, var(--muted))`;
         return {

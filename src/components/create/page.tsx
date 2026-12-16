@@ -1,4 +1,5 @@
 'use client'
+import { budgetHue, remainingBudget } from "@/lib/budgetMath";
 import Navbar from "@/components/ui/navbar"
 import { useState } from "react";
 import { useRouter } from 'next/navigation'
@@ -176,21 +177,7 @@ export default function Create({ currentUser, onDiscard }: CreateProps) {
     const selectedCategoryBudget = categories.find((c) => c.categoryID === catagory)?.categoryBudget ?? 0;
     const selectedCategorySpent = categories.find((c) => c.categoryID === catagory)?.categorySpent ?? 0;
 
-    function budgetHue(): number {
-        if (selectedCategoryBudget <= 0) return 220;
-        const percent = ((selectedCategorySpent + orderTotal) / selectedCategoryBudget) * 100;
-        if (percent >= 100) return 0;
-        if (percent >= 75) return 20;
-        if (percent >= 50) return 50;
-        return 120;
-    }
-
-    const budgetTextColor = `color-mix(in srgb, hsl(${budgetHue()}, 80%, 42%) 75%, var(--foreground))`;
-
-    function budgetRemainPercent(): number {
-        if (selectedCategoryBudget <= 0) return 0;
-        return Math.round(((selectedCategoryBudget - selectedCategorySpent - orderTotal) / selectedCategoryBudget) * 100);
-    }
+    const budgetTextColor = `color-mix(in srgb, hsl(${budgetHue(selectedCategoryBudget, selectedCategorySpent + orderTotal)}, 80%, 42%) 75%, var(--foreground))`;
 
     return (
         <div className="">
@@ -200,8 +187,8 @@ export default function Create({ currentUser, onDiscard }: CreateProps) {
                         <CardTitle className="ml-2 text-lg font-jetbrains font-bold text-zinc-100">Budget</CardTitle>
                     </Card>
                     <div className="p-1 w-full">
-                        <h1 style={{ color: budgetTextColor }} className="text-5xl font-bold mt-4">${(selectedCategoryBudget - selectedCategorySpent - orderTotal).toFixed(2)}</h1>
-                        <h2 className="text-lg mt-2">Remains in Robot ({Math.round(((selectedCategoryBudget - selectedCategorySpent - orderTotal) / selectedCategoryBudget) * 100)}%)</h2>
+                        <h1 style={{ color: budgetTextColor }} className="text-5xl font-bold mt-4">${remainingBudget(selectedCategoryBudget, selectedCategorySpent, orderTotal).toFixed(2)}</h1>
+                        <h2 className="text-lg mt-2">Remains in Robot ({Math.round(((remainingBudget(selectedCategoryBudget, selectedCategorySpent, orderTotal)) / selectedCategoryBudget) * 100)}%)</h2>
                     </div>
                 </Card>
                 <Card className="w-full gap-0 bg-mist-600 text-zinc-100 pt-0">

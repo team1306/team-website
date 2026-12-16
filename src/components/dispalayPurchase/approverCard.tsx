@@ -11,22 +11,8 @@ interface approvalInfo {
     rejected?: boolean;
 }
 
-export function approvalRoleLabel(requiredRole: string) {
-    switch (requiredRole) {
-        case "mentorLead":
-            return "Lead Mentor";
-        case "studentLead":
-            return "Student Lead";
-        case "mentor":
-            return "Mentor";
-        case "president":
-            return "President";
-        case "nProgramDirector":
-            return "Expedite (Program Director)";
-        case "programDirector":
-            return "Program Director";
-    }
-}
+import { approvalRoleLabel } from "@/lib/roles"
+export { approvalRoleLabel }
 
 export default function Approver({ approverName, approverPicture, requiredRole, approved, rejected }: approvalInfo) {
     const roleLabel = approvalRoleLabel(requiredRole);
