@@ -31,7 +31,11 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
     await posthog
       .captureExceptionImmediate(err, {
         ...(distinctId ? { distinctId } : {}),
-        properties: { request_path: request.path, request_method: request.method },
+        properties: {
+          // OAuth callbacks can include credentials in the query string.
+          request_path: request.path.split(/[?#]/, 1)[0],
+          request_method: request.method,
+        },
       })
       .catch(() => {})
   } catch {

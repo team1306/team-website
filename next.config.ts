@@ -2,7 +2,6 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['192.168.68.67'],
-  // Preserve PostHog API paths with trailing slashes.
   skipTrailingSlashRedirect: true,
   async redirects() {
     return [
