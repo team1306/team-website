@@ -1,29 +1,19 @@
 import type { NextConfig } from "next";
 
-// Proxy to the region in NEXT_PUBLIC_POSTHOG_HOST: us.i.posthog.com or eu.i.posthog.com
-const apiHost = new URL(process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com").hostname;
-const assetHost = apiHost.replace(".i.posthog.com", "-assets.i.posthog.com");
-
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['192.168.68.67'],
-  async rewrites() {
+  // Preserve PostHog API paths with trailing slashes.
+  skipTrailingSlashRedirect: true,
+  async redirects() {
     return [
       {
-        source: "/ingest/static/:path*",
-        destination: `https://${assetHost}/static/:path*`,
-      },
-      {
-        source: "/ingest/array/:path*",
-        destination: `https://${assetHost}/array/:path*`,
-      },
-      {
-        source: "/ingest/:path*",
-        destination: `https://${apiHost}/:path*`,
+        source: "/:path*",
+        has: [{ type: "host", value: "1306\\.veedahl\\.com" }],
+        destination: "https://pa.team1306.com/:path*",
+        permanent: true,
       },
     ];
   },
-  // This is required to support PostHog trailing slash API requests
-  skipTrailingSlashRedirect: true,
 };
 
 export default nextConfig;
