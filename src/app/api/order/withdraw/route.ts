@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { NextResponse } from "next/server";
 import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
-import { getPostHogClient } from "@/lib/posthog-server";
+import { afterWithPostHog } from "@/lib/posthog-server";
 
 interface ItemData {
     id: string;
@@ -94,18 +94,18 @@ export async function POST(request: Request) {
         console.error('Failed to update budget spent:', budgetError);
     }
 
-    const posthog = getPostHogClient();
-    posthog?.capture({
-        distinctId: authData.user.id,
-        event: "purchase_approval_withdrawn",
-        properties: {
-            purchase_id: itemID,
-            approval_role: approvalRole,
-            new_status: newStatus,
-            category: purchase.catagory,
-        },
-    });
-    await posthog?.flush().catch(() => {});
+    afterWithPostHog((posthog) =>
+        posthog.captureImmediate({
+            distinctId: authData.user.id,
+            event: "purchase_approval_withdrawn",
+            properties: {
+                purchase_id: itemID,
+                approval_role: approvalRole,
+                new_status: newStatus,
+                category: purchase.catagory,
+            },
+        })
+    );
 
     const threadTs: string | null = purchase["slack-thread-id"] ?? null;
 

@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { PostHog } from 'posthog-node';
 
 let posthogClient: PostHog | null = null;
@@ -31,6 +32,17 @@ export function getPostHogClient(): PostHog | null {
   }
 
   return posthogClient;
+}
+
+export function afterWithPostHog(deliver: (client: PostHog) => Promise<void>) {
+  after(async () => {
+    try {
+      const client = getPostHogClient();
+      if (client) await deliver(client);
+    } catch {
+      // Analytics is best effort. Avoid logging sensitive event data on failure.
+    }
+  });
 }
 
 export async function shutdownPostHog() {

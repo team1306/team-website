@@ -1,7 +1,7 @@
 import { createClient } from '../../../../../utils/supabase/server'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
-import { getPostHogClient } from '@/lib/posthog-server'
+import { afterWithPostHog } from '@/lib/posthog-server'
 
 interface ItemData {
     ItemName?: string
@@ -80,19 +80,17 @@ export async function GET() {
     const csv = '\uFEFF' + [HEADERS.map(escapeCell).join(','), ...lines].join('\r\n')
     const stamp = new Date().toISOString().slice(0, 10)
 
-    const posthog = getPostHogClient()
-    if (posthog) {
+    afterWithPostHog(async (posthog) => {
         const { data: authData } = await supabase.auth.getUser()
         const userId = authData?.user?.id
         if (userId) {
-            posthog.capture({
+            await posthog.captureImmediate({
                 distinctId: userId,
                 event: 'purchases_exported',
                 properties: { row_count: rows.length, format: 'csv' },
             })
-            await posthog.flush().catch(() => {})
         }
-    }
+    })
 
     return new NextResponse(csv, {
         status: 200,

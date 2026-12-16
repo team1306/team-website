@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers';
 import { recalculateCategorySpent } from "@/lib/budget";
-import { getPostHogClient } from "@/lib/posthog-server";
+import { afterWithPostHog } from "@/lib/posthog-server";
 
 interface ItemData {
     id: string;
@@ -190,19 +190,19 @@ export async function POST(request: NextRequest) {
     } catch (err) {
     }
 
-    const posthog = getPostHogClient();
-    if (posthog && userId && results.length > 0) {
-        posthog.capture({
-            distinctId: userId,
-            event: 'purchase_marked_ordered',
-            properties: {
-                orders_updated: results.length,
-                orders_fully_purchased: newlyPurchased.length,
-                orders_failed: errors.length,
-                has_order_number: updates.some((u) => !!u.orderNumber),
-            },
-        });
-        await posthog.flush().catch(() => {});
+    if (userId && results.length > 0) {
+        afterWithPostHog((posthog) =>
+            posthog.captureImmediate({
+                distinctId: userId,
+                event: 'purchase_marked_ordered',
+                properties: {
+                    orders_updated: results.length,
+                    orders_fully_purchased: newlyPurchased.length,
+                    orders_failed: errors.length,
+                    has_order_number: updates.some((u) => !!u.orderNumber),
+                },
+            })
+        );
     }
 
     const budgetWarning = await recalculateCategorySpent(touchedCategories);
