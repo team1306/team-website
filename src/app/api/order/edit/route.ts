@@ -1,10 +1,11 @@
+import { getOrderActor } from "@/lib/orderActor";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
 import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
 import { purchaserSlackID } from "@/lib/constants";
-import { generateApprovers, isPurchasedOrder } from "@/lib/orderPolicy";
+import { canEditStatus, isOrderAdmin, generateApprovers, isPurchasedOrder } from "@/lib/orderPolicy";
 
 interface ItemData {
   id: string;
@@ -85,17 +86,20 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: 'Add at least one item' }, { status: 400 });
   }
 
+  const actor = await getOrderActor(supabase);
+  if (actor instanceof NextResponse) return actor;
+
+  const editorId = actor.id;
   const updateObj: Record<string, unknown> = {};
 
   if (title !== undefined) updateObj.requestName = title;
   if (requestor !== undefined) updateObj.requestor = requestor;
   if (category !== undefined) updateObj.catagory = category;
-  if (status !== undefined) updateObj.status = status;
   if (vendor !== undefined) updateObj.vendor = vendor;
   if (reason !== undefined) updateObj.reason = reason;
   if (expidited !== undefined) updateObj.expidited = expidited;
 
-  if (items === undefined && cost === undefined && Object.keys(updateObj).length === 0) {
+  if (status === undefined && items === undefined && cost === undefined && Object.keys(updateObj).length === 0) {
     return NextResponse.json({ error: 'no updates found' }, { status: 400 });
   }
 
@@ -111,6 +115,17 @@ export async function PATCH(request: NextRequest) {
 
   if (!existing) {
     return NextResponse.json({ error: 'No purchase found with that id' }, { status: 404 });
+  }
+
+  if (requestor !== undefined && requestor !== existing.requestor && !isOrderAdmin(actor.role)) {
+    return NextResponse.json({ error: "Cannot reassign this order" }, { status: 403 });
+  }
+
+  if (status !== undefined) {
+    if (!canEditStatus(existing.status, status, actor.role, editorId === existing.requestor)) {
+      return NextResponse.json({ error: "Status change not permitted" }, { status: 403 });
+    }
+    updateObj.status = status;
   }
 
   const markingReceived = existing.status === "purchased" && status === "recived" &&
@@ -151,26 +166,8 @@ export async function PATCH(request: NextRequest) {
   }
 
   if (nextCost !== undefined && (itemsChanged || nextCost !== existing.cost || clearApprovers === true)) {
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    const editorId = authData.user?.id;
-    if (authError || !editorId) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
-
-    let requestorRole: string | null = null;
-    if (editorId === existing.requestor && (requestor === undefined || requestor === editorId)) {
-      const { data: profile, error: profileError } = await supabase
-        .from("users")
-        .select("role")
-        .eq("user_id", editorId)
-        .maybeSingle();
-      if (profileError) {
-        return NextResponse.json({ error: "Failed to look up requestor" }, { status: 500 });
-      }
-      requestorRole = profile?.role ?? null;
-    }
-
-    updateObj.approvers = generateApprovers(nextCost, editorId, requestorRole);
+    const ownOrder = editorId === existing.requestor && (requestor === undefined || requestor === editorId);
+    updateObj.approvers = generateApprovers(nextCost, editorId, ownOrder ? actor.role : null);
     updateObj.status = "needsAproval";
   }
 
@@ -182,22 +179,24 @@ export async function PATCH(request: NextRequest) {
   );
 
   if (expidited !== undefined) {
+    const canDecide = actor.role === "programDirector" || actor.role === "teamAdministrator";
+    const allowed = expidited === "requested"
+      ? !existing.expidited || existing.expidited === "NULL"
+      : canDecide && (expidited === "approved" || expidited === "rejected");
+    if (!allowed) {
+      return NextResponse.json({ error: "Expedite change not permitted" }, { status: 403 });
+    }
     const approvers = (Array.isArray(updateObj.approvers) ? updateObj.approvers : existingApprovers)
       .filter((approver) => approver.requiredRole !== "programDirector");
 
     if (expidited === "approved") {
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (authError || !authData.user) {
-        return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-      }
-
       if (existing.expidited === "approved" && expediteApprover) {
         approvers.push(expediteApprover);
       } else {
         approvers.push({
           requiredRole: "programDirector",
           approved: true,
-          approver: authData.user.id,
+          approver: editorId,
         });
       }
     }
@@ -276,22 +275,14 @@ export async function PATCH(request: NextRequest) {
       async function getEditorMention(): Promise<string> {
         if (cachedEditorMention) return cachedEditorMention;
 
-        const { data: authData } = await supabase.auth.getUser();
-        const userId = authData?.user?.id;
+        const { data: userRow } = await supabase
+          .from('users')
+          .select('name, slack_userid')
+          .eq('user_id', editorId)
+          .maybeSingle();
 
-        if (userId) {
-          const { data: userRow } = await supabase
-            .from('users')
-            .select('name, slack_userid')
-            .eq('user_id', userId)
-            .maybeSingle();
-
-          const slackUserId = userRow?.slack_userid?.trim() || null;
-          cachedEditorMention = slackUserId ? `<@${slackUserId}>` : escapeSlack(userRow?.name ?? "Someone");
-        } else {
-          cachedEditorMention = "Someone";
-        }
-
+        const slackUserId = userRow?.slack_userid?.trim() || null;
+        cachedEditorMention = slackUserId ? `<@${slackUserId}>` : escapeSlack(userRow?.name ?? "Someone");
         return cachedEditorMention;
       }
 

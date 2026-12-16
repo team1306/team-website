@@ -41,6 +41,7 @@ export interface PurchaseData {
     title: string;
     cost: number;
     requestor: string;
+    requestorId: string;
     catagory: string;
     requestedDate: string;
     status: string;

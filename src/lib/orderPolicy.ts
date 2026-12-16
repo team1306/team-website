@@ -31,3 +31,40 @@ export function generateApprovers(totalCost: number, requestorId: string, reques
     return { approved, approver: approved ? requestorId : "", requiredRole };
   });
 }
+
+export function canEditStatus(current: string, next: string, role: string, isRequestor: boolean) {
+  const reviewer = isOrderAdmin(role) || ["studentLead", "mentor", "mentorLead", "treasurer"].includes(role);
+  switch (next) {
+    case "rejected":
+      return reviewer && (current === "needsAproval" || current === "approved");
+    case "onHold":
+      return (reviewer || isRequestor) && current === "needsAproval";
+    case "needsAproval":
+      return (reviewer || isRequestor) && current === "onHold";
+    case "recived":
+      return current === "purchased";
+    default:
+      return false;
+  }
+}
+
+export function canSelfPurchase(current: string, role: string, isRequestor: boolean) {
+  const eligible = isRequestor || role === "mentor" || role === "mentorLead" || isOrderAdmin(role);
+  return eligible && (current === "approved" || current === "needsAproval");
+}
+
+export function canApproveRole(role: string, requiredRole: string, total: number) {
+  if (role === "teamAdministrator") return ["mentor", "mentorLead", "studentLead", "president"].includes(requiredRole);
+  switch (requiredRole) {
+    case "mentor":
+      return ["mentor", "mentorLead", "programDirector"].includes(role);
+    case "mentorLead":
+      return role === "mentorLead" || role === "programDirector";
+    case "studentLead":
+      return role === "studentLead" || (role === "president" && total <= 250);
+    case "president":
+      return role === "president";
+    default:
+      return false;
+  }
+}

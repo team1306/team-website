@@ -1,9 +1,10 @@
+import { getOrderActor } from "@/lib/orderActor";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
 import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
-import { isPurchasedOrder } from "@/lib/orderPolicy";
+import { canSelfPurchase, isOrderAdmin, isPurchasedOrder } from "@/lib/orderPolicy";
 
 export interface RequestInfo {
   id: string;
@@ -26,9 +27,17 @@ export async function POST(request: NextRequest) {
     const body: RequestInfo = await request.json();
     const { id, status } = body;
 
+    const actor = await getOrderActor(supabase);
+    if (actor instanceof NextResponse) return actor;
+
+    const overrides = ["needsAproval", "approved", "purchased", "recived", "onHold", "rejected"];
+    if (status !== "selfPurchased" && (!isOrderAdmin(actor.role) || !overrides.includes(status))) {
+      return NextResponse.json({ error: "Status override not permitted" }, { status: 403 });
+    }
+
     const { data: existing, error: lookupError } = await supabase
       .from('purchases')
-      .select('status')
+      .select('status, requestor')
       .eq('purchaseID', id)
       .maybeSingle();
 
@@ -40,6 +49,10 @@ export async function POST(request: NextRequest) {
     }
     if (isPurchasedOrder(existing.status)) {
       return NextResponse.json({ error: 'Status overrides are unavailable after purchase' }, { status: 409 });
+    }
+
+    if (status === "selfPurchased" && !canSelfPurchase(existing.status, actor.role, actor.id === existing.requestor)) {
+      return NextResponse.json({ error: "Self-purchase not permitted" }, { status: 403 });
     }
 
     const update = supabase
@@ -66,7 +79,7 @@ export async function POST(request: NextRequest) {
       console.error('Failed to update budget spent:', budgetError);
     }
 
-    const purchase = data[0] as Record<string, any>;
+    const purchase = data[0];
     const threadTs: string | null = purchase["slack-thread-id"] ?? null;
 
     if (threadTs) {
@@ -112,8 +125,7 @@ export async function POST(request: NextRequest) {
         );
 
         if (status === "selfPurchased") {
-          const { data: authData } = await supabase.auth.getUser();
-          const purchaserUserId = authData?.user?.id;
+          const purchaserUserId = actor.id;
 
           let reply = "Order was marked as Self-Purchased.";
 

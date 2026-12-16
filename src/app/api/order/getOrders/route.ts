@@ -24,6 +24,7 @@ interface PurchaseData {
   title: string;
   cost: number;
   requestor: string;
+  requestorId: string;
   catagory: string;
   requestedDate: string;
   status: string;
@@ -44,6 +45,7 @@ function parsePurchases(
     id: row.purchaseID,
     title: row.requestName,
     cost: row.cost,
+    requestorId: row.requestor,
     requestor: userNames.get(String(row.requestor).trim()) ?? row.requestor,
     catagory: row.catagory,
     expidited: row.expidited,

@@ -64,6 +64,7 @@ export interface PurchaseData {
   title: string;
   cost: number;
   requestor: string;
+  requestorId: string;
   catagory: string;
   requestedDate: string;
   status: string;
@@ -572,7 +573,7 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
         ) : (
           filteredPurchases.map((purchase) => (
             <div key={purchase.id} className="m-3 mt-4">
-              <Purchase key={purchase.id} id={purchase.id} itemName={purchase.title} cost={purchase.cost} requestor={purchase.requestor} catagory={purchase.catagory} requestedDate={formatDate(purchase.requestedDate)} status={purchase.status} items={purchase.items} vendor={purchase.vendor} user={currentUser} onPurchaseEdited={loadPurchases} approvers={purchase.approvers} reason={purchase.reason} expidited={purchase.expidited} isKrakenMode={krakenMode} hasOtherApprovedVendorOrders={purchases.some((other) =>
+              <Purchase key={purchase.id} id={purchase.id} itemName={purchase.title} cost={purchase.cost} requestor={purchase.requestor} requestorId={purchase.requestorId} catagory={purchase.catagory} requestedDate={formatDate(purchase.requestedDate)} status={purchase.status} items={purchase.items} vendor={purchase.vendor} user={currentUser} onPurchaseEdited={loadPurchases} approvers={purchase.approvers} reason={purchase.reason} expidited={purchase.expidited} isKrakenMode={krakenMode} hasOtherApprovedVendorOrders={purchases.some((other) =>
                 other.id !== purchase.id &&
                 other.status === "approved" &&
                 other.vendor.trim().toLowerCase() === purchase.vendor.trim().toLowerCase()

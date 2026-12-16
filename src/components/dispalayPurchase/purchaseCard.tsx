@@ -1,5 +1,5 @@
 'use client'
-import { isAmazonVendor, isOrderAdmin, isPurchasedOrder } from "@/lib/orderPolicy";
+import { canApproveRole, canEditStatus, canSelfPurchase, isAmazonVendor, isOrderAdmin, isPurchasedOrder } from "@/lib/orderPolicy";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { EllipsisVertical, Plus } from "lucide-react"
@@ -56,6 +56,7 @@ type request = {
     itemName: string;
     cost: number;
     requestor: string;
+    requestorId: string;
     catagory: string;
     requestedDate: string;
     status: string;
@@ -103,7 +104,7 @@ const SAVE_LABELS = {
     refreshFailed: "Retry refresh",
 };
 
-export default function Purchase({ id, itemName, cost, requestor, catagory, requestedDate, status, items, vendor, user, onPurchaseEdited, approvers, reason, expidited, isKrakenMode, hasOtherApprovedVendorOrders }: request) {
+export default function Purchase({ id, itemName, cost, requestor, requestorId, catagory, requestedDate, status, items, vendor, user, onPurchaseEdited, approvers, reason, expidited, isKrakenMode, hasOtherApprovedVendorOrders }: request) {
     async function updateStatus(id: string, newStatus: string) {
         try {
             const res = await fetch('/api/order/setStatus', {
@@ -201,6 +202,8 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
     const saving = saveState === "saving" || saveState === "refreshing";
     const editLocked = saveState !== "idle";
     const userRole = user?.role;
+    const isRequestor = user.id === requestorId;
+    const canChangeStatus = (next: string) => canEditStatus(status, next, userRole, isRequestor);
     const orderAdmin = isOrderAdmin(userRole);
     const purchased = isPurchasedOrder(status);
     const canEditOrder = status === "needsAproval" || status === "approved";
@@ -267,15 +270,6 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
         }
     }
 
-    const isTierTwo = () => {
-        if (calculatePrice() > 250) {
-            return (true);
-        }
-        else {
-            return (false);
-        }
-    }
-
     const calcPercent = () => {
         return (Math.round(((categoryMax - calculatePrice()) / categoryMax) * 100))
     }
@@ -291,22 +285,10 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
         )
         : [];
 
-    const nextApproval = approvers.find((approver) => {
-        if (approver.approved || ["programDirector", "nProgramDirector"].includes(approver.requiredRole)) return false;
-        if (user.role === "teamAdministrator") return true;
-        switch (approver.requiredRole) {
-            case "mentor":
-                return ["mentor", "mentorLead", "programDirector"].includes(user.role);
-            case "mentorLead":
-                return ["mentorLead", "programDirector"].includes(user.role);
-            case "studentLead":
-                return user.role === "studentLead" || (user.role === "president" && !isTierTwo());
-            case "president":
-                return user.role === "president";
-            default:
-                return false;
-        }
-    });
+    const approvalTotal = Math.max(Number(cost), calculatePrice(items));
+    const nextApproval = approvers.find((approver) =>
+        !approver.approved && canApproveRole(userRole, approver.requiredRole, approvalTotal)
+    );
 
     async function approveNextRole() {
         if (!nextApproval || approvalActionPending) return;
@@ -641,10 +623,10 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                         <DropdownMenuTrigger disabled={editMode} render={<Button className="cursor-pointer bg-transparent hover:bg-transparent"><EllipsisVertical className="text-zinc-100 size-5 mb-1" /></Button>} />
                                         <DropdownMenuContent className="w-fit">
                                             <DropdownMenuGroup>
-                                                {(status == "purchased") && (
+                                                {canChangeStatus("recived") && (
                                                     <DropdownMenuItem className="text-green-500" onClick={() => setReceivedOpen(true)}>Mark as Received</DropdownMenuItem>
                                                 )}
-                                                {(status == "approved" || status == "needsAproval") && (
+                                                {canSelfPurchase(status, userRole, isRequestor) && (
                                                     <DropdownMenuItem className="text-pink-800" onClick={() => updateStatus(id, "selfPurchased")}>Mark as Self Purchased</DropdownMenuItem>
                                                 )}
                                                 <DropdownMenuItem onClick={() => duplicate()}>Duplicate</DropdownMenuItem>
@@ -652,13 +634,13 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                                     <DropdownMenuItem disabled={editLocked} onClick={startEditing}>Edit</DropdownMenuItem>
                                                 )}
                                                 {(expidited == "NULL" && !purchased) && (<DropdownMenuItem onClick={() => updateExpidite(id, "requested")}>Request Expedite</DropdownMenuItem>)}
-                                                {(status == "needsAproval") && (
+                                                {canChangeStatus("onHold") && (
                                                     <DropdownMenuItem onClick={(e) => { setOnHoldOpen(true); }} className="text-amber-500">On Hold</DropdownMenuItem>
                                                 )}
-                                                {(status == "onHold") && (
+                                                {canChangeStatus("needsAproval") && (
                                                     <DropdownMenuItem onClick={() => { setReason(""); editPurchase("needsAproval", ""); }} className="text-amber-500">Needs Approval</DropdownMenuItem>
                                                 )}
-                                                {(status == "needsAproval" || status == "approved") && (userRole == "studentLead" || userRole == "mentor" || userRole == "mentorLead" || userRole == "treasurer" || userRole == "president" || userRole == "programDirector" || userRole == "teamAdministrator") && (
+                                                {canChangeStatus("rejected") && (
                                                     <DropdownMenuItem variant="destructive" onClick={(e) => { setRejectOpen(true); }}>Reject</DropdownMenuItem>
                                                 )}
                                             </DropdownMenuGroup>
