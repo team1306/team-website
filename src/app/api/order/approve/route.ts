@@ -4,6 +4,7 @@ import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from "next/headers";
 import { currency, getCost, buildSlackBlocks, updateSlackMessage } from "@/lib/slack";
 import { purchaserSlackID } from "@/lib/constants";
+import { afterWithPostHog } from "@/lib/posthog-server";
 
 export interface Approver {
     approved: boolean;
@@ -155,6 +156,21 @@ export async function POST(request: NextRequest) {
     if (updateError) {
         return NextResponse.json({ error: "Failed to update purchase" }, { status: 500 });
     }
+
+    afterWithPostHog((posthog) =>
+        posthog.captureImmediate({
+            distinctId: approverUserId,
+            event: "purchase_approved",
+            properties: {
+                purchase_id: itemID,
+                approval_role: approvalRole,
+                fully_approved: allApproved,
+                category: purchase.catagory,
+                vendor: purchase.vendor,
+                total_cost: purchase.cost,
+            },
+        })
+    );
 
     after(async () => {
         try {

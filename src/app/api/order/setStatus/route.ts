@@ -3,6 +3,7 @@ import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
 import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
+import { afterWithPostHog } from "@/lib/posthog-server";
 
 export interface RequestInfo {
   id: string;
@@ -48,6 +49,24 @@ export async function POST(request: NextRequest) {
     }
 
     const purchase = data[0] as Record<string, any>;
+
+    afterWithPostHog(async (posthog) => {
+      const { data: actorAuth } = await supabase.auth.getUser();
+      const actorId = actorAuth?.user?.id;
+      if (actorId) {
+        await posthog.captureImmediate({
+          distinctId: actorId,
+          event: 'purchase_status_changed',
+          properties: {
+            purchase_id: id,
+            new_status: status,
+            category: purchase.catagory,
+            vendor: purchase.vendor,
+            total_cost: purchase.cost,
+          },
+        });
+      }
+    });
     const threadTs: string | null = purchase["slack-thread-id"] ?? null;
 
     if (threadTs) {
