@@ -1,8 +1,8 @@
 'use client'
-import { isAmazonVendor } from "@/lib/orderPolicy";
+import { canApproveRole, canEditOrderDetails, canEditStatus, canSelfPurchase, isAmazonVendor, isOrderAdmin, isPurchasedOrder } from "@/lib/orderPolicy";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { EllipsisVertical, Pencil } from "lucide-react"
+import { EllipsisVertical, Plus } from "lucide-react"
 import {
     Drawer,
     DrawerClose,
@@ -23,7 +23,8 @@ import {
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu"
 import { useState } from "react"
-import Item from "../dispalayPurchase/itemCard"
+import Item from "./itemCard"
+import EditableItem, { validateItem, type ItemUpdates } from "../createPurchase/itemCard"
 import Approver, { approvalRoleLabel } from "./approverCard"
 import { Button } from "../ui/button"
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
@@ -48,19 +49,21 @@ import {
 } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useEffect } from "react"
+import type { PurchaseData } from "@/components/orders/page";
 
 type request = {
     id: string;
     itemName: string;
     cost: number;
     requestor: string;
+    requestorId: string;
     catagory: string;
     requestedDate: string;
     status: string;
     items: ItemData[];
     vendor: string;
     user: UserData;
-    onPurchaseEdited: () => void;
+    onPurchaseEdited: () => Promise<PurchaseData[] | null>;
     approvers: Approver[];
     reason?: string;
     expidited: string;
@@ -94,8 +97,14 @@ interface UserData {
 }
 
 const KRAKEN_DIVISOR = 217.99;
+const SAVE_LABELS = {
+    idle: "Save",
+    saving: "Saving…",
+    refreshing: "Refreshing…",
+    refreshFailed: "Retry refresh",
+};
 
-export default function Purchase({ id, itemName, cost, requestor, catagory, requestedDate, status, items, vendor, user, onPurchaseEdited, approvers, reason, expidited, isKrakenMode, hasOtherApprovedVendorOrders }: request) {
+export default function Purchase({ id, itemName, cost, requestor, requestorId, catagory, requestedDate, status, items, vendor, user, onPurchaseEdited, approvers, reason, expidited, isKrakenMode, hasOtherApprovedVendorOrders }: request) {
     async function updateStatus(id: string, newStatus: string) {
         try {
             const res = await fetch('/api/order/setStatus', {
@@ -168,11 +177,11 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    title: name,
+                    title: itemName,
                     requestor: user.id,
-                    category: itemCatagory,
-                    items: itemsArray,
-                    vendor: orderVendor,
+                    category: catagory,
+                    items,
+                    vendor,
                 })
             });
 
@@ -185,25 +194,33 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
     }
 
     const [open, setOpen] = useState(false);
-    const [itemsArray, setItems] = useState(items)
-    const [editMode, setEditMode] = useState(false);
+    const [draftItems, setDraftItems] = useState(items);
+    const [editing, setEditMode] = useState(false);
+    const [showItemErrors, setShowItemErrors] = useState(false);
+    const [saveError, setSaveError] = useState("");
+    const [saveState, setSaveState] = useState<"idle" | "saving" | "refreshing" | "refreshFailed">("idle");
+    const saving = saveState === "saving" || saveState === "refreshing";
+    const editLocked = saveState !== "idle";
     const userRole = user?.role;
+    const isRequestor = user.id === requestorId;
+    const canChangeStatus = (next: string) => canEditStatus(status, next, userRole, isRequestor);
+    const orderAdmin = isOrderAdmin(userRole);
+    const purchased = isPurchasedOrder(status);
+    const canEditOrder = canEditOrderDetails(status);
+    const editMode = editing && canEditOrder;
+    const visibleItems = editMode ? draftItems : items;
 
     const [overideStatusOpen, setOverideStatusOpen] = useState(false);
     const [rejectOpen, setRejectOpen] = useState(false);
     const [onHoldOpen, setOnHoldOpen] = useState(false);
     const [receivedOpen, setReceivedOpen] = useState(false);
 
-    useEffect(() => {
-        setItems(items);
-    }, [items]);
-
-    const calculatePrice = () => {
-        return itemsArray.reduce((total, item) => total + item.ItemCost * item.ItemQuantity, 0);
+    const calculatePrice = (orderItems = visibleItems) => {
+        return orderItems.reduce((total, item) => total + item.ItemCost * item.ItemQuantity, 0);
     }
 
-    const displayPrice = () => {
-        const total = calculatePrice();
+    const displayPrice = (orderItems = visibleItems) => {
+        const total = calculatePrice(orderItems);
         if (isKrakenMode) {
             return `${(total / KRAKEN_DIVISOR).toFixed(2)} krkns`;
         }
@@ -253,15 +270,6 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
         }
     }
 
-    const isTierTwo = () => {
-        if (calculatePrice() > 250) {
-            return (true);
-        }
-        else {
-            return (false);
-        }
-    }
-
     const calcPercent = () => {
         return (Math.round(((categoryMax - calculatePrice()) / categoryMax) * 100))
     }
@@ -277,22 +285,10 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
         )
         : [];
 
-    const nextApproval = approvers.find((approver) => {
-        if (approver.approved || ["programDirector", "nProgramDirector"].includes(approver.requiredRole)) return false;
-        if (user.role === "teamAdministrator") return true;
-        switch (approver.requiredRole) {
-            case "mentor":
-                return ["mentor", "mentorLead", "programDirector"].includes(user.role);
-            case "mentorLead":
-                return ["mentorLead", "programDirector"].includes(user.role);
-            case "studentLead":
-                return user.role === "studentLead" || (user.role === "president" && !isTierTwo());
-            case "president":
-                return user.role === "president";
-            default:
-                return false;
-        }
-    });
+    const approvalTotal = Math.max(Number(cost), calculatePrice(items));
+    const nextApproval = approvers.find((approver) =>
+        !approver.approved && canApproveRole(userRole, approver.requiredRole, approvalTotal)
+    );
 
     async function approveNextRole() {
         if (!nextApproval || approvalActionPending) return;
@@ -307,7 +303,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
             });
             if (!res.ok) throw new Error("Approval failed");
             approvalSaved = true;
-            await onPurchaseEdited();
+            if (!(await onPurchaseEdited())) throw new Error("Refresh failed");
         } catch {
             setApprovalActionError(approvalSaved
                 ? "Approval saved. Reload the page to see the latest status."
@@ -330,7 +326,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
             });
             if (!res.ok) throw new Error("Withdrawal failed");
             withdrawalSaved = true;
-            await onPurchaseEdited();
+            if (!(await onPurchaseEdited())) throw new Error("Refresh failed");
         } catch {
             setApprovalActionError(withdrawalSaved
                 ? "Withdrawal saved. Reload the page to see the latest status."
@@ -366,9 +362,31 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
         )
     }
 
-    const updateItem = (updatedItem: ItemData) => {
-        setItems((prev) =>
-            prev.map((item) => (item.id === updatedItem.id ? updatedItem : item))
+    const addItem = () => {
+        const item = {
+            id: crypto.randomUUID(),
+            ItemName: "New Item",
+            ItemCost: 0,
+            ItemQuantity: 0,
+            ItemLink: "",
+        };
+        setDraftItems((prev) => [...prev, item]);
+    };
+
+    const deleteItem = (id: string) => {
+        setDraftItems((prev) => prev.filter((item) => item.id !== id));
+    };
+
+    const updateItem = (id: string, { name, cost, quantity, link, notes }: ItemUpdates) => {
+        setDraftItems((prev) =>
+            prev.map((item) => item.id === id ? {
+                ...item,
+                ItemName: name ?? item.ItemName,
+                ItemCost: cost ?? item.ItemCost,
+                ItemQuantity: quantity ?? item.ItemQuantity,
+                ItemLink: link ?? item.ItemLink,
+                comments: notes ?? item.comments,
+            } : item)
         );
     };
 
@@ -421,22 +439,87 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
         return `${mm}/${dd}/${yy}`;
     }
 
-    async function editPurchase(overrideStatus?: string, clearApprovers?: boolean,) {
-        const updatedData = {
-            id: id,
-            title: name,
-            category: itemCatagory,
-            vendor: orderVendor,
-            items: itemsArray,
-            reason: statusReason,
-            status: overrideStatus,
-            clearApprovers: clearApprovers,
-        };
+    function startEditing() {
+        if (!canEditOrder || editLocked) return;
+        setName(itemName);
+        setItemCaragory(catagory);
+        setOrderVendor(vendor);
+        setDraftItems(items);
+        setShowItemErrors(false);
+        setSaveError("");
+        setEditMode(true);
+    }
 
+    function handleDrawerOpenChange(nextOpen: boolean) {
+        if (!nextOpen && saving) return;
+        setOpen(nextOpen);
+        if (!nextOpen && !editLocked) setEditMode(false);
+    }
+
+    const originalItems = new Map(items.map((item) => [item.id, item]));
+    const draftItemErrors = editMode ? draftItems.map((item) => {
+        const errors = validateItem(item.ItemName ?? "", item.ItemCost, item.ItemQuantity, item.ItemLink ?? "");
+        const original = originalItems.get(item.id);
+        // An unchanged field may come from an order created before item validation.
+        if (original) {
+            if (item.ItemName === original.ItemName) delete errors.name;
+            if (item.ItemCost === original.ItemCost) delete errors.cost;
+            if (item.ItemQuantity === original.ItemQuantity) delete errors.quantity;
+            if (item.ItemLink === original.ItemLink) delete errors.link;
+        }
+        return errors;
+    }) : [];
+    const itemError = draftItems.length === 0 ? "Add at least one item" :
+        draftItemErrors.some((errors) => Object.keys(errors).length > 0) ? "Fix the highlighted items" : "";
+
+    async function saveEdits() {
+        if (!canEditOrder || saving) return;
+        setSaveError("");
+        if (saveState === "idle") {
+            setShowItemErrors(true);
+            if (itemError) return;
+
+            setSaveState("saving");
+            try {
+                const response = await fetch('/api/order/edit', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id,
+                        title: name,
+                        category: itemCatagory,
+                        vendor: orderVendor,
+                        items: draftItems,
+                    }),
+                });
+                if (!response.ok) {
+                    const data = await response.json().catch(() => null);
+                    throw new Error(data?.error || "Unable to save the order. Try again.");
+                }
+            } catch (error) {
+                setSaveError(error instanceof Error ? error.message : "Unable to save the order. Try again.");
+                setSaveState("idle");
+                return;
+            }
+        }
+
+        setSaveState("refreshing");
+        try {
+            const purchases = await onPurchaseEdited();
+            if (!purchases?.some((purchase) => purchase.id === id)) throw new Error("Saved order unavailable");
+            setEditMode(false);
+            setSaveState("idle");
+        } catch {
+            setSaveError("Order saved. Retry the refresh to see the updated order.");
+            setSaveState("refreshFailed");
+        }
+    }
+
+    async function editPurchase(status: string, reason = statusReason) {
         await fetch('/api/order/edit', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(updatedData),
+            body: JSON.stringify({ id, status, reason }),
         });
 
         onPurchaseEdited();
@@ -445,25 +528,32 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
     const MAX_VISIBLE_ITEMS = 4;
     const ITEM_HEIGHT = 78;
 
-    const scrollAreaHeight =
-        itemsArray.length > MAX_VISIBLE_ITEMS
-            ? MAX_VISIBLE_ITEMS * ITEM_HEIGHT
-            : itemsArray.length * ITEM_HEIGHT;
-
-    const needsScroll = itemsArray.length > MAX_VISIBLE_ITEMS;
+    const needsScroll = !editMode && items.length > MAX_VISIBLE_ITEMS;
 
     const itemList = (
         <div className="p-2 pb-0 ">
-            {itemsArray.map((item) => (
-                <Item
-                    key={`${item.id}-${editMode}`}
+            {visibleItems.map((item, index) => editMode ? (
+                <EditableItem
+                    key={item.id}
                     id={item.id}
                     name={item.ItemName}
                     cost={item.ItemCost}
                     quantity={item.ItemQuantity}
                     link={item.ItemLink}
-                    defaultEdit={editMode}
+                    initialNotes={item.comments}
+                    defaultEdit
+                    onDelete={deleteItem}
                     onUpdate={updateItem}
+                    itemErrors={showItemErrors ? draftItemErrors[index] : undefined}
+                />
+            ) : (
+                <Item
+                    key={item.id}
+                    name={item.ItemName}
+                    cost={item.ItemCost}
+                    quantity={item.ItemQuantity}
+                    link={item.ItemLink}
+                    notes={item.comments}
                     isKrakenMode={isKrakenMode}
                 />
             ))}
@@ -476,7 +566,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                 <div className="flex gap-3 items-stretch">
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                            <CardTitle className="text-2xl font-title font-bold text-zinc-100 truncate">{name || "Untitled Request"}</CardTitle>
+                            <CardTitle className="text-2xl font-title font-bold text-zinc-100 truncate">{itemName || "Untitled Request"}</CardTitle>
                             {statusBadge()}
                             {(expidited == "requested") && (
                                 <Badge className="text-sm w-fit h-fit border-3 border-violet-500 bg-transparent font-bold text-violet-500 hidden md:block">Expedited Requested</Badge>
@@ -493,7 +583,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                     <div className="hidden md:grid grid-cols-[7rem_12rem] gap-3 mt-2 shrink-0">
                         <div className="purchase-summary-facts bg-mist-600 px-4 py-1 rounded-lg min-w-28">
                             <h3 className="text-xs font-bold text-zinc-100">Cost:</h3>
-                            <h2 className={`text-base font-bold ${priceColor}`}>{displayPrice()}</h2>
+                            <h2 className={`text-base font-bold ${priceColor}`}>{displayPrice(items)}</h2>
                         </div>
                         <div className="purchase-summary-facts bg-mist-600 px-4 py-1 rounded-lg min-w-28">
                             <h3 className="text-xs font-bold text-zinc-100">Vendor:</h3>
@@ -501,25 +591,25 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                         </div>
                     </div>
                 </div>
-                <Drawer open={open} onOpenChange={setOpen} swipeDirection={isMobile ? "down" : "right"} modal={false}>
+                <Drawer open={open} onOpenChange={handleDrawerOpenChange} swipeDirection={isMobile ? "down" : "right"} modal={false}>
                     <DrawerContent className="purchase-detail-drawer [--drawer-inset:0px] rounded-tl-md rounded-tr-none border-0 w-full md:w-1/3 bg-mist-600 h-[90vh] md:h-full flex flex-col overflow-hidden">
                         <Card className="purchase-detail-header p-0 pb-2 mb-2 bg-mist-800 rounded-t-sm rounded-bl-sm rounded-b-none rounded-tr-none gap-0 shrink-0">
                             {(editMode) && (
                                 <div className="bg-amber-600 flex">
                                     <h1 className="text-zinc-100 text-lg ml-2 mt-1">Edit Mode</h1>
                                     <div className="flex ml-auto">
-                                        <Button className="cursor-pointer ml-auto bg-zinc-100 text-black text-lg hover:bg-zinc-300 rounded-lg text-sm mt-1 mb-1 mr-2" onClick={() => { setEditMode(false); editPurchase("needsAproval", true); }}>Save</Button>
-                                        <Button className="cursor-pointer ml-auto bg-red-700 text-zinc-100 text-lg hover:bg-red-800 rounded-lg text-sm mt-1 mb-1 mr-2" onClick={() => { setEditMode(false) }}>X</Button>
+                                        <Button disabled={saving} className="cursor-pointer ml-auto bg-zinc-100 text-black text-lg hover:bg-zinc-300 rounded-lg text-sm mt-1 mb-1 mr-2" onClick={saveEdits}>{SAVE_LABELS[saveState]}</Button>
+                                        <Button disabled={editLocked} aria-label="Cancel editing" className="cursor-pointer ml-auto bg-red-700 text-zinc-100 text-lg hover:bg-red-800 rounded-lg text-sm mt-1 mb-1 mr-2" onClick={() => setEditMode(false)}>X</Button>
                                     </div>
                                 </div>
                             )}
                             <div className="mt-1 pb-0">
                                 {(editMode) && (
-                                    <Input type="url" placeholder="Request Title" value={name} onValueChange={(value) => setName(String(value))} className="bg-mist-700 rounded-md font-title text-2xl ml-2 text-zinc-100 p-0 m-2 pl-2 font-bold"></Input>
+                                    <Input disabled={editLocked} type="url" placeholder="Request Title" value={name} onValueChange={(value) => setName(String(value))} className="bg-mist-700 rounded-md font-title text-2xl ml-2 text-zinc-100 p-0 m-2 pl-2 font-bold"></Input>
                                 )}
                                 {(!editMode) && (
                                     <div className="flex items-center justify-start mt-1 pb-0">
-                                        <CardTitle className="ml-2 text-2xl p-2 font-title font-bold text-zinc-100">{name}</CardTitle>
+                                        <CardTitle className="ml-2 text-2xl p-2 font-title font-bold text-zinc-100">{itemName}</CardTitle>
                                         <div className="ml-atuo mr-2">
                                             {statusBadge()}
                                         </div>
@@ -530,43 +620,43 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                 <CardDescription className="text-sm pl-4 text-zinc-100 mb-2">Requested By: {requestor}</CardDescription>
                                 <div className="ml-auto">
                                     <DropdownMenu>
-                                        <DropdownMenuTrigger render={<Button className="cursor-pointer bg-transparent hover:bg-transparent"><EllipsisVertical className="text-zinc-100 size-5 mb-1" /></Button>} />
+                                        <DropdownMenuTrigger disabled={editMode} render={<Button className="cursor-pointer bg-transparent hover:bg-transparent"><EllipsisVertical className="text-zinc-100 size-5 mb-1" /></Button>} />
                                         <DropdownMenuContent className="w-fit">
                                             <DropdownMenuGroup>
-                                                {(status == "purchased") && (
+                                                {canChangeStatus("recived") && (
                                                     <DropdownMenuItem className="text-green-500" onClick={() => setReceivedOpen(true)}>Mark as Received</DropdownMenuItem>
                                                 )}
-                                                {(status == "approved" || status == "needsAproval") && (
+                                                {canSelfPurchase(status, userRole, isRequestor) && (
                                                     <DropdownMenuItem className="text-pink-800" onClick={() => updateStatus(id, "selfPurchased")}>Mark as Self Purchased</DropdownMenuItem>
                                                 )}
                                                 <DropdownMenuItem onClick={() => duplicate()}>Duplicate</DropdownMenuItem>
-                                                {(!editMode && (status == "needsAproval" || status == "approved")) && (
-                                                    <DropdownMenuItem onClick={() => setEditMode(true)}>Edit</DropdownMenuItem>
+                                                {(!editMode && canEditOrder) && (
+                                                    <DropdownMenuItem disabled={editLocked} onClick={startEditing}>Edit</DropdownMenuItem>
                                                 )}
-                                                {(expidited == "NULL") && (<DropdownMenuItem onClick={() => updateExpidite(id, "requested")}>Request Expedite</DropdownMenuItem>)}
-                                                {(status == "needsAproval") && (
+                                                {(expidited == "NULL" && !purchased) && (<DropdownMenuItem onClick={() => updateExpidite(id, "requested")}>Request Expedite</DropdownMenuItem>)}
+                                                {canChangeStatus("onHold") && (
                                                     <DropdownMenuItem onClick={(e) => { setOnHoldOpen(true); }} className="text-amber-500">On Hold</DropdownMenuItem>
                                                 )}
-                                                {(status == "onHold") && (
-                                                    <DropdownMenuItem onClick={(e) => { setReason(""); editPurchase("needsAproval"); }} className="text-amber-500">Needs Approval</DropdownMenuItem>
+                                                {canChangeStatus("needsAproval") && (
+                                                    <DropdownMenuItem onClick={() => { setReason(""); editPurchase("needsAproval", ""); }} className="text-amber-500">Needs Approval</DropdownMenuItem>
                                                 )}
-                                                {(status == "needsAproval" || status == "approved") && (userRole == "studentLead" || userRole == "mentor" || userRole == "mentorLead" || userRole == "treasurer" || userRole == "president" || userRole == "programDirector" || userRole == "teamAdministrator") && (
+                                                {canChangeStatus("rejected") && (
                                                     <DropdownMenuItem variant="destructive" onClick={(e) => { setRejectOpen(true); }}>Reject</DropdownMenuItem>
                                                 )}
                                             </DropdownMenuGroup>
-                                            {(userRole == "president" || userRole == "programDirector" || userRole == "teamAdministrator") && (
+                                            {orderAdmin && (
                                                 <div>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuGroup>
                                                         <DropdownMenuLabel className="text-muted-foreground font-bold">Admin Actions</DropdownMenuLabel>
-                                                        <DropdownMenuItem onClick={() => setOverideStatusOpen(true)}>Overide Status</DropdownMenuItem>
-                                                        {(userRole == "programDirector" || userRole == "teamAdministrator") && (
+                                                        {!purchased && <DropdownMenuItem onClick={() => setOverideStatusOpen(true)}>Overide Status</DropdownMenuItem>}
+                                                        {!purchased && (userRole == "programDirector" || userRole == "teamAdministrator") && (
                                                             <DropdownMenuItem onClick={() => { updateExpidite(id, "approved") }}>Expedite</DropdownMenuItem>
                                                         )}
-                                                        {((expidited == "requested" || expidited == "approved") && (userRole == "programDirector" || userRole == "teamAdministrator")) && (
+                                                        {(!purchased && (expidited == "requested" || expidited == "approved") && (userRole == "programDirector" || userRole == "teamAdministrator")) && (
                                                             <DropdownMenuItem onClick={() => { updateExpidite(id, "rejected") }}>Reject Expedite</DropdownMenuItem>
                                                         )}
-                                                        {(userRole == "programDirector" || userRole == "teamAdministrator") && (
+                                                        {!purchased && (userRole == "programDirector" || userRole == "teamAdministrator") && (
                                                             <DropdownMenuItem onClick={() => { updateStatus(id, "purchased"); }}>Mark as Ordered</DropdownMenuItem>
                                                         )}
                                                         <DropdownMenuItem onClick={() => { deletePurchase(); }} variant="destructive">Delete</DropdownMenuItem>
@@ -575,7 +665,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                             )}
                                         </DropdownMenuContent>
                                     </DropdownMenu>
-                                    <Dialog open={overideStatusOpen} onOpenChange={setOverideStatusOpen}>
+                                    <Dialog open={overideStatusOpen && !purchased} onOpenChange={setOverideStatusOpen}>
                                         <DialogContent className="bg-mist-400 p-4">
                                             <DialogTitle className="font-jetbrains text-xl font-bold">Change Status</DialogTitle>
                                             <h1 className="text-zinc-100 mb-2">Current Status: {statusBadge()}</h1>
@@ -615,12 +705,15 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                                 <Input type="text" value={statusReason} onValueChange={(value) => setReason(String(value))} className="bg-mist-800 rounded-md pl-2 text-sm flex-1 mr-2 text-zinc-100 mt-1 w-full"></Input>
                                             </div>
                                             <div className="flex">
-                                                <Button onClick={() => { setReceivedOpen(false); editPurchase("recived", false); }} className="bg-green-700 text-zinc-100 hover::bg-amber-600 w-fit p-2 ml-auto">Mark Received</Button>
+                                                <Button onClick={() => { setReceivedOpen(false); editPurchase("recived"); }} className="bg-green-700 text-zinc-100 hover::bg-amber-600 w-fit p-2 ml-auto">Mark Received</Button>
                                             </div>
                                         </DialogContent>
                                     </Dialog>
                                 </div>
                             </div>
+                            {editMode && (saveError || (showItemErrors && itemError)) && (
+                                <p role="alert" className="px-3 text-sm text-red-400">{saveError || itemError}</p>
+                            )}
                             {(reason && status === "rejected") && (
                                 <div className="bg-red-600 flex rounded-bl-sm">
                                     <h1 className="text-zinc-100 text-lg ml-2 mt-1 mb-1">Rejected: {reason}</h1>
@@ -643,7 +736,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                 <div className="flex">
                                     <div className="pl-2 pr-2 flex-1 mt-1">
                                         <h1 className="text-zinc-100 text-xs">Catagory:</h1>
-                                        <Select required value={itemCatagory} onValueChange={(value) => setItemCaragory(String(value))}>
+                                        <Select disabled={editLocked} required value={itemCatagory} onValueChange={(value) => setItemCaragory(String(value))}>
                                             <SelectTrigger className="cursor-pointer w-full mt-2 mb-2">
                                                 <SelectValue className="text-zinc-100" placeholder="Select a category" />
                                             </SelectTrigger>
@@ -651,7 +744,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                         </Select>
                                     </div>
                                     <div className="pl-2 pr-2 flex-1 mt-1">
-                                        <Select required value={orderVendor} onValueChange={(value) => setOrderVendor(String(value))}>
+                                        <Select disabled={editLocked} required value={orderVendor} onValueChange={(value) => setOrderVendor(String(value))}>
                                             <h1 className="text-zinc-100 text-xs">Supplier:</h1>
                                             <SelectTrigger className="cursor-pointer w-full mt-2 mb-2">
                                                 <SelectValue className="text-zinc-100" placeholder="Select a supplier" />
@@ -688,17 +781,17 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                 </Card>
                             )}
                             <Card className="bg-mist-800 mt-2 m-1 m-1 p-0 rounded-xl gap-0">
-                                <div className="flex p-2 pb-0">
-                                    {(!editMode) && (
-                                        <CardTitle className="text-lg ml-2 text-zinc-100 font-bold">Items</CardTitle>
+                                <div className="flex items-center p-2 pb-0">
+                                    <CardTitle className="text-lg ml-2 text-zinc-100 font-bold">{editMode ? "Edit Items" : "Items"}</CardTitle>
+                                    {editMode && (
+                                        <Button type="button" disabled={editLocked} className="cursor-pointer ml-auto mr-2 bg-emerald-500 text-sm hover:bg-emerald-600" onClick={addItem}><Plus />Add</Button>
                                     )}
-                                    {(editMode) && (
-                                        <CardTitle className="text-lg ml-2 text-zinc-100 font-bold">Edit Items</CardTitle>
-                                    )}
-                                    <div className="flex ml-auto">
-                                    </div>
                                 </div>
-                                {needsScroll ? (
+                                {editMode ? (
+                                    <fieldset disabled={editLocked} className="min-w-0">
+                                        {itemList}
+                                    </fieldset>
+                                ) : needsScroll ? (
                                     <ScrollArea style={{ height: `${MAX_VISIBLE_ITEMS * ITEM_HEIGHT}px` }} className="w-full rounded-md pr-3">
                                         {itemList}
                                     </ScrollArea>
