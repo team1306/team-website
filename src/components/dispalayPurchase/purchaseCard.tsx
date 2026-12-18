@@ -1,7 +1,8 @@
 'use client'
+import { isAmazonVendor } from "@/lib/orderPolicy";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Cog, Swords, Wrench, Volleyball, Handshake, EllipsisVertical, Pencil } from "lucide-react"
+import { EllipsisVertical, Pencil } from "lucide-react"
 import {
     Drawer,
     DrawerClose,
@@ -23,7 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useState } from "react"
 import Item from "../dispalayPurchase/itemCard"
-import Approver from "./approverCard"
+import Approver, { approvalRoleLabel } from "./approverCard"
 import { Button } from "../ui/button"
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
 import { Input } from "@base-ui/react/input"
@@ -168,7 +169,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     title: name,
-                    requestor: "Example User",
+                    requestor: user.id,
                     category: itemCatagory,
                     items: itemsArray,
                     vendor: orderVendor,
@@ -219,82 +220,35 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
     const selectedCategoryData = categories.find((c) => c.categoryID === itemCatagory);
     const categoryMax = selectedCategoryData?.categoryBudget ?? 4000;
 
-    const CategoryTitle = () => {
-        switch (itemCatagory) {
-            case "Robot":
-                return (
-                    <div className="flex items-center gap-2">
-                        <Cog className="size-4 text-yellow-600" />
-                        <h2 className="text-base font-bold text-yellow-600">{itemCatagory}</h2>
-                    </div>
-                )
-            case "Competition":
-                return (
-                    <div className="flex items-center gap-2">
-                        <Swords className="size-4 text-emerald-600" />
-                        <h2 className="text-base font-bold text-emerald-600">{itemCatagory}</h2>
-                    </div>
-                )
-            case "Tools":
-                return (
-                    <div className="flex items-center gap-2">
-                        <Wrench className="size-4 text-rose-600" />
-                        <h2 className="text-base font-bold text-rose-600">{itemCatagory}</h2>
-                    </div>
-                )
-            case "Field":
-                return (
-                    <div className="flex items-center gap-2">
-                        <Volleyball className="size-4 text-lime-600" />
-                        <h2 className="text-base font-bold text-lime-600">{itemCatagory}</h2>
-                    </div>
-                )
-            case "Outreach":
-                return (
-                    <div className="flex items-center gap-2">
-                        <Handshake className="size-4 text-cyan-600" />
-                        <h2 className="text-base font-bold text-cyan-600">{itemCatagory}</h2>
-                    </div>
-                )
-            default:
-                return (
-                    <div className="flex items-center gap-2">
-                        <h2 className="text-base font-bold text-zinc-100">{itemCatagory}</h2>
-                    </div>
-                )
-
-        }
-    }
-
     const statusBadge = () => {
         switch (status) {
             case "needsAproval":
                 return (
-                    <Badge className="text-sm w-fit h-fit border-3 border-amber-500 bg-transparent font-bold text-amber-500 ml-auto md:ml-0">Needs Approval</Badge>
+                    <Badge className="status-badge status-needs-approval text-sm w-fit h-fit border-3 border-amber-500 bg-transparent font-bold text-amber-500 ml-auto md:ml-0">Needs Approval</Badge>
                 )
             case "approved":
                 return (
-                    <Badge className="text-sm w-fit h-fit border-3 border-sky-500 bg-transparent font-bold text-sky-500 ml-auto md:ml-0">Approved</Badge>
+                    <Badge className="status-badge status-approved text-sm w-fit h-fit border-3 border-sky-500 bg-transparent font-bold text-sky-500 ml-auto md:ml-0">Approved</Badge>
                 )
             case "purchased":
                 return (
-                    <Badge className="text-sm w-fit h-fit border-3 border-pink-500 bg-transparent font-bold text-pink-500 ml-auto md:ml-0">Purchased</Badge>
+                    <Badge className="status-badge status-purchased text-sm w-fit h-fit border-3 border-pink-500 bg-transparent font-bold text-pink-500 ml-auto md:ml-0">Purchased</Badge>
                 )
             case "selfPurchased":
                 return (
-                    <Badge className="text-sm w-fit h-fit border-3 border-pink-500 bg-transparent font-bold text-pink-500 ml-auto md:ml-0">Self Purchased</Badge>
+                    <Badge className="status-badge status-purchased text-sm w-fit h-fit border-3 border-pink-500 bg-transparent font-bold text-pink-500 ml-auto md:ml-0">Self Purchased</Badge>
                 )
             case "recived":
                 return (
-                    <Badge className="text-sm w-fit h-fit border-3 border-green-500 bg-transparent font-bold text-green-500 ml-auto md:ml-0">Received</Badge>
+                    <Badge className="status-badge status-received text-sm w-fit h-fit border-3 border-green-500 bg-transparent font-bold text-green-500 ml-auto md:ml-0">Received</Badge>
                 )
             case "rejected":
                 return (
-                    <Badge className="text-sm w-fit h-fit border-3 border-red-500 bg-transparent font-bold text-red-500 ml-auto md:ml-0">Rejected</Badge>
+                    <Badge className="status-badge status-rejected text-sm w-fit h-fit border-3 border-red-500 bg-transparent font-bold text-red-500 ml-auto md:ml-0">Rejected</Badge>
                 )
             case "onHold":
                 return (
-                    <Badge className="text-sm w-fit h-fit border-3 border-orange-500 bg-transparent font-bold text-orange-500 ml-auto md:ml-0">On Hold</Badge>
+                    <Badge className="status-badge status-on-hold text-sm w-fit h-fit border-3 border-orange-500 bg-transparent font-bold text-orange-500 ml-auto md:ml-0">On Hold</Badge>
                 )
         }
     }
@@ -312,10 +266,82 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
         return (Math.round(((categoryMax - calculatePrice()) / categoryMax) * 100))
     }
 
+    const [approving, setApproving] = useState(false);
+    const [withdrawingRole, setWithdrawingRole] = useState<string | null>(null);
+    const [approvalActionError, setApprovalActionError] = useState("");
+    const approvalActionPending = approving || withdrawingRole !== null;
+
+    const withdrawableApprovals = status === "needsAproval" || status === "approved"
+        ? approvers.filter((approver) =>
+            approver.approved && approver.approverID && approver.approverID === user.id && approver.requiredRole !== "programDirector"
+        )
+        : [];
+
+    const nextApproval = approvers.find((approver) => {
+        if (approver.approved || ["programDirector", "nProgramDirector"].includes(approver.requiredRole)) return false;
+        if (user.role === "teamAdministrator") return true;
+        switch (approver.requiredRole) {
+            case "mentor":
+                return ["mentor", "mentorLead", "programDirector"].includes(user.role);
+            case "mentorLead":
+                return ["mentorLead", "programDirector"].includes(user.role);
+            case "studentLead":
+                return user.role === "studentLead" || (user.role === "president" && !isTierTwo());
+            case "president":
+                return user.role === "president";
+            default:
+                return false;
+        }
+    });
+
+    async function approveNextRole() {
+        if (!nextApproval || approvalActionPending) return;
+        setApproving(true);
+        setApprovalActionError("");
+        let approvalSaved = false;
+        try {
+            const res = await fetch('/api/order/approve', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ itemID: id, approvalRole: nextApproval.requiredRole }),
+            });
+            if (!res.ok) throw new Error("Approval failed");
+            approvalSaved = true;
+            await onPurchaseEdited();
+        } catch {
+            setApprovalActionError(approvalSaved
+                ? "Approval saved. Reload the page to see the latest status."
+                : "Unable to approve. Please try again.");
+        } finally {
+            setApproving(false);
+        }
+    }
+
+    async function withdrawApproval(approvalRole: string) {
+        if (approvalActionPending) return;
+        setWithdrawingRole(approvalRole);
+        setApprovalActionError("");
+        let withdrawalSaved = false;
+        try {
+            const res = await fetch('/api/order/withdraw', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ itemID: id, approvalRole }),
+            });
+            if (!res.ok) throw new Error("Withdrawal failed");
+            withdrawalSaved = true;
+            await onPurchaseEdited();
+        } catch {
+            setApprovalActionError(withdrawalSaved
+                ? "Withdrawal saved. Reload the page to see the latest status."
+                : "Unable to withdraw approval. Please try again.");
+        } finally {
+            setWithdrawingRole(null);
+        }
+    }
+
     const purchaseApprovers = () => {
         const expediteApprover = approvers.find((approver) => approver.requiredRole === "programDirector");
-        const approvalDisabled = status === "onHold" || status === "rejected";
-        const withdrawDisabled = approvalDisabled || (status !== "needsAproval" && status !== "approved");
         return (
             <div>
                 {approvers.filter((approver) => approver.requiredRole !== "programDirector").map((approver) => (
@@ -323,26 +349,18 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                         key={approver.requiredRole}
                         approverName={approver.approverName}
                         approverPicture={approver.approverPicture}
-                        approverID={approver.approverID}
                         requiredRole={approver.requiredRole}
                         approved={approver.approved}
-                        user={user}
-                        onApproved={onPurchaseEdited}
-                        onWithdrawn={onPurchaseEdited}
-                        itemID={id}
-                        disable={approvalDisabled}
-                        disableWithdraw={withdrawDisabled}
-                        tierTwo={isTierTwo()}
                     />
                 ))}
                 {(expidited == "approved") && (
-                    <Approver approverName={expediteApprover?.approverName || "Program Director"} approverPicture={expediteApprover?.approverPicture || ""} requiredRole="programDirector" approved={true} user={user} itemID={id} disable={approvalDisabled} />
+                    <Approver approverName={expediteApprover?.approverName || "Program Director"} approverPicture={expediteApprover?.approverPicture || ""} requiredRole="programDirector" approved={true} />
                 )}
                 {(expidited == "requested") && (
-                    <Approver approverName="Program Director" approverPicture="" requiredRole="nProgramDirector" approved={false} user={user} itemID={id} disable={approvalDisabled} />
+                    <Approver approverName="Program Director" approverPicture="" requiredRole="nProgramDirector" approved={false} />
                 )}
                 {(expidited == "rejected") && (
-                    <Approver approverName="Program Director" approverPicture="" requiredRole="nProgramDirector" approved={false} user={user} rejected={true} itemID={id} disable={approvalDisabled} />
+                    <Approver approverName="Program Director" approverPicture="" requiredRole="nProgramDirector" approved={false} rejected={true} />
                 )}
             </div>
         )
@@ -454,7 +472,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
 
     return (
         <div>
-            <Card className="p-2 bg-mist-700 h-fit cursor-pointer hover:bg-mist-800" onClick={() => setOpen(true)}>
+            <Card className="purchase-summary-card p-2 bg-mist-700 h-fit cursor-pointer hover:bg-mist-800" onClick={() => setOpen(true)}>
                 <div className="flex gap-3 items-stretch">
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
@@ -472,22 +490,20 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                         </div>
                         <CardDescription className="text-sm text-zinc-300 mt-1">Requested By: {requestor} on {requestedDate}</CardDescription>
                     </div>
-                    <div className="hidden md:grid grid-cols-2 gap-3 mt-2 shrink-0">
-                        <div className="bg-mist-600 px-4 py-1 rounded-lg min-w-28">
+                    <div className="hidden md:grid grid-cols-[7rem_12rem] gap-3 mt-2 shrink-0">
+                        <div className="purchase-summary-facts bg-mist-600 px-4 py-1 rounded-lg min-w-28">
                             <h3 className="text-xs font-bold text-zinc-100">Cost:</h3>
                             <h2 className={`text-base font-bold ${priceColor}`}>{displayPrice()}</h2>
                         </div>
-                        <div className="bg-mist-600 px-4 py-1 rounded-lg min-w-28">
-                            <h3 className="text-xs font-bold text-zinc-100">Category:</h3>
-                            <div className="flex items-center gap-2">
-                                {CategoryTitle()}
-                            </div>
+                        <div className="purchase-summary-facts bg-mist-600 px-4 py-1 rounded-lg min-w-28">
+                            <h3 className="text-xs font-bold text-zinc-100">Vendor:</h3>
+                            <h2 className="truncate text-base font-bold text-zinc-100" title={vendor || "Not specified"}>{vendor || "Not specified"}</h2>
                         </div>
                     </div>
                 </div>
                 <Drawer open={open} onOpenChange={setOpen} swipeDirection={isMobile ? "down" : "right"} modal={false}>
-                    <DrawerContent className="[--drawer-inset:0px] rounded-tl-md rounded-tr-none border-0 w-full md:w-1/3 bg-mist-600 h-[90vh] md:h-full flex flex-col overflow-hidden">
-                        <Card className="p-0 pb-2 mb-2 bg-mist-800 rounded-t-sm rounded-bl-sm rounded-b-none rounded-tr-none gap-0 shrink-0">
+                    <DrawerContent className="purchase-detail-drawer [--drawer-inset:0px] rounded-tl-md rounded-tr-none border-0 w-full md:w-1/3 bg-mist-600 h-[90vh] md:h-full flex flex-col overflow-hidden">
+                        <Card className="purchase-detail-header p-0 pb-2 mb-2 bg-mist-800 rounded-t-sm rounded-bl-sm rounded-b-none rounded-tr-none gap-0 shrink-0">
                             {(editMode) && (
                                 <div className="bg-amber-600 flex">
                                     <h1 className="text-zinc-100 text-lg ml-2 mt-1">Edit Mode</h1>
@@ -542,7 +558,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                                 <div>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuGroup>
-                                                        <DropdownMenuLabel className="text-zinc-800 font-bold">Admin Actions</DropdownMenuLabel>
+                                                        <DropdownMenuLabel className="text-muted-foreground font-bold">Admin Actions</DropdownMenuLabel>
                                                         <DropdownMenuItem onClick={() => setOverideStatusOpen(true)}>Overide Status</DropdownMenuItem>
                                                         {(userRole == "programDirector" || userRole == "teamAdministrator") && (
                                                             <DropdownMenuItem onClick={() => { updateExpidite(id, "approved") }}>Expedite</DropdownMenuItem>
@@ -595,7 +611,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                         <DialogContent className="bg-mist-400 p-4">
                                             <DialogTitle className="font-jetbrains text-xl font-bold">Mark Order as Received</DialogTitle>
                                             <div className="gap-0 w-full p-0">
-                                                <DialogDescription className="text-zinc-600 text-sm p-0 mt-1">What happened to the item?</DialogDescription>
+                                                <DialogDescription className="text-muted-foreground text-sm p-0 mt-1">What happened to the item?</DialogDescription>
                                                 <Input type="text" value={statusReason} onValueChange={(value) => setReason(String(value))} className="bg-mist-800 rounded-md pl-2 text-sm flex-1 mr-2 text-zinc-100 mt-1 w-full"></Input>
                                             </div>
                                             <div className="flex">
@@ -658,10 +674,10 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                             {(status == 'needsAproval' || status == 'approved') && (
                                 <Card className="bg-mist-800 mt-2 m-1 m-1 p-0 rounded-xl gap-0">
                                     {(status == 'approved' && expidited != "approved") && (
-                                        <h1 className="text-emerald-500 text-xl font-bold p-1 pl-3">Will be Ordered: {getNextPurchaseDate()}</h1>
+                                        <h1 className="text-emerald-500 text-xl font-bold p-1 pl-3">{isAmazonVendor(vendor) ? "Can be Ordered Now" : `Will be Ordered: ${getNextPurchaseDate()}`}</h1>
                                     )}
                                     {(status == 'needsAproval' && expidited != "approved") && (
-                                        <h1 className="text-yellow-600 text-xl font-bold p-1 pl-3">Can be Ordered: {getNextPurchaseDate()}</h1>
+                                        <h1 className="text-yellow-600 text-xl font-bold p-1 pl-3">{isAmazonVendor(vendor) ? "Can be Ordered Once Approved" : `Can be Ordered: ${getNextPurchaseDate()}`}</h1>
                                     )}
                                     {(expidited == "approved" && status == "needsAproval") && (
                                         <h1 className="text-yellow-600 text-xl font-bold p-1 pl-3">Expidited: Needs Approval(s)</h1>
@@ -729,6 +745,29 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                     )}
                                     <div className="p-2">
                                         {purchaseApprovers()}
+                                        <div className="grid gap-2">
+                                            {nextApproval && (
+                                                <Button
+                                                    onClick={approveNextRole}
+                                                    disabled={approvalActionPending || status !== "needsAproval"}
+                                                    className="cursor-pointer text-base w-full bg-green-900 text-zinc-100 hover:bg-green-950 p-3"
+                                                >
+                                                    {approving ? "Approving…" : "Approve"}
+                                                </Button>
+                                            )}
+                                            {withdrawableApprovals.map(({ requiredRole }) => (
+                                                <Button
+                                                    key={requiredRole}
+                                                    onClick={() => withdrawApproval(requiredRole)}
+                                                    disabled={approvalActionPending}
+                                                    className="cursor-pointer text-base w-full bg-red-700 text-zinc-100 hover:bg-red-800 p-3"
+                                                >
+                                                    {withdrawingRole === requiredRole ? "Withdrawing…" : "Withdraw"}
+                                                    {withdrawableApprovals.length > 1 && ` (${approvalRoleLabel(requiredRole) ?? requiredRole})`}
+                                                </Button>
+                                            ))}
+                                        </div>
+                                        {approvalActionError && <p role="alert" className="mt-2 text-sm text-red-400">{approvalActionError}</p>}
                                     </div>
                                 </Card>
                             )}

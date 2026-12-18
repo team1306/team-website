@@ -1,24 +1,30 @@
 'use client'
 import { ExportPurchases } from "@/components/exportPurchases";
 import { Button } from "@/components/ui/button";
-import { Card,CardDescription,CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-Drawer,
-DrawerClose,
-DrawerContent,
-DrawerTitle,
+    Drawer,
+    DrawerClose,
+    DrawerContent,
+    DrawerTitle,
 } from "@/components/ui/drawer";
-import { Field,FieldLabel } from "@/components/ui/field";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-Select,
-SelectContent,
-SelectItem,
-SelectTrigger,
-SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
-import { EllipsisVertical,StickyNotePlus,X } from "lucide-react";
+import { EllipsisVertical, StickyNotePlus, X } from "lucide-react";
 import { useState } from "react";
 
 const ALLOWED_PHASES = ["Offseason", "Season", "Champs"];
@@ -104,16 +110,44 @@ export default function Budget({ currentUser, categories, fetchCategories }: Bud
     const totalSpent = findTotalSpent();
     const canManage = canManageBudget(currentUser);
 
-    const seasonProgress = totalBudget > 0 ? Math.min(Math.max((totalSpent / totalBudget) * 100, 0), 100) : 0;
-
-    return <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h1 className="text-2xl font-semibold">Budget</h1><p className="text-muted-foreground">Track spending across your team’s season.</p></div>{canManage && <div className="flex flex-wrap gap-2"><ExportPurchases /><NewCatagory currentUser={currentUser} onCreate={fetchCategories}/></div>}</div>
-      <div className="grid gap-4 sm:grid-cols-3">{[{label:"Season budget",value:totalBudget},{label:"Total spent",value:totalSpent},{label:"Remaining",value:totalBudget-totalSpent}].map(stat=><Card key={stat.label} className="gap-2 p-6"><CardDescription>{stat.label}</CardDescription><p className="text-2xl font-semibold tabular-nums">{formatMoney(stat.value)}</p></Card>)}</div>
-      {ALLOWED_PHASES.map(phase=><section key={phase} className="space-y-3"><h2 className="text-lg font-semibold">{phase}</h2>{getCategories(phase).length ? <div className="space-y-3">{getCategories(phase).map(category=><BudgetCategory key={category.categoryID} {...category} currentUser={currentUser} onEdited={fetchCategories}/>)}</div> : <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">No budget categories for {phase.toLowerCase()} yet.</div>}</section>)}
-    </div>;
+    return (
+        <div className="space-y-6">
+            <div className="@container flex items-center justify-between gap-3">
+                <div>
+                    <h1 className="text-2xl font-semibold">Budget</h1>
+                    <p className="text-muted-foreground">Track spending across your team’s season.</p>
+                </div>
+                {canManage && <BudgetActions currentUser={currentUser} onCreate={fetchCategories} />}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+                {[{ label: "Season budget", value: totalBudget }, { label: "Total spent", value: totalSpent }, { label: "Remaining", value: totalBudget - totalSpent }].map(stat => (
+                    <Card key={stat.label} className="gap-2 p-6">
+                        <CardDescription>{stat.label}</CardDescription>
+                        <p className="text-2xl font-semibold tabular-nums">{formatMoney(stat.value)}</p>
+                    </Card>
+                ))}
+            </div>
+            {ALLOWED_PHASES.map(phase => (
+                <section key={phase} className="space-y-3">
+                    <h2 className="text-lg font-semibold">{phase}</h2>
+                    {getCategories(phase).length ? (
+                        <div className="space-y-3">
+                            {getCategories(phase).map(category => (
+                                <BudgetCategory key={category.categoryID} {...category} currentUser={currentUser} onEdited={fetchCategories} />
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+                            No budget categories for {phase.toLowerCase()} yet.
+                        </div>
+                    )}
+                </section>
+            ))}
+        </div>
+    );
 }
 
-function NewCatagory({ currentUser, onCreate }: { currentUser: UserData | null; onCreate: () => void }) {
+function BudgetActions({ currentUser, onCreate }: { currentUser: UserData | null; onCreate: () => void }) {
     const [open, setOpen] = useState(false);
 
     const [name, setName] = useState("");
@@ -182,24 +216,49 @@ function NewCatagory({ currentUser, onCreate }: { currentUser: UserData | null; 
         }
     }
 
+    function openCategoryDrawer() {
+        setFieldErrors({});
+        setError("");
+        setOpen(true);
+    }
+
     return (
-        <div>
-            <Button onClick={() => { setFieldErrors({}); setError(""); setOpen(true); }} ><StickyNotePlus data-icon="inline-start" />New Category</Button>
+        <div className="ml-auto shrink-0">
+            <div className="hidden gap-2 @2xl:flex">
+                <ExportPurchases />
+                <Button onClick={openCategoryDrawer}>
+                    <StickyNotePlus data-icon="inline-start" />New Category
+                </Button>
+            </div>
+            <DropdownMenu>
+                <DropdownMenuTrigger render={
+                    <Button variant="outline" size="icon" className="@2xl:hidden" aria-label="Budget actions" title="Budget actions">
+                        <EllipsisVertical aria-hidden="true" />
+                    </Button>
+                } />
+                <DropdownMenuContent align="end" className="w-max max-w-(--available-width)">
+                    <ExportPurchases asMenuItem />
+                    <DropdownMenuItem className="min-h-11 text-sm" onClick={openCategoryDrawer}>
+                        <StickyNotePlus />New Category
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
             <Drawer open={open} onOpenChange={setOpen} swipeDirection="right" >
                 <DrawerContent className="[--drawer-content-width:min(100vw,28rem)] [--drawer-content-height:100dvh] rounded-r-none">
                     <div className="flex items-center justify-between border-b p-6">
-                        <DrawerTitle className="text-lg font-semibold">New Budget Category</DrawerTitle><DrawerClose render={<Button variant="ghost" size="icon" aria-label="Close category form" />}><X /></DrawerClose>
+                        <DrawerTitle className="text-lg font-semibold">New Budget Category</DrawerTitle>
+                        <DrawerClose render={<Button variant="ghost" size="icon" aria-label="Close category form" />}><X /></DrawerClose>
                     </div>
                     <div className="min-h-0 flex-1 overflow-y-auto p-6">
                         <Field>
                             <FieldLabel>Category Name: <span className="text-destructive">*</span></FieldLabel>
-                            <Input aria-label="Category name" value={name} onChange={(event) => handleNameChange(event.currentTarget.value)} id="name" autoComplete="off" placeholder="New Budget Category Name"  />
+                            <Input aria-label="Category name" aria-invalid={!!fieldErrors.name} value={name} onChange={(event) => handleNameChange(event.currentTarget.value)} id="name" autoComplete="off" placeholder="New Budget Category Name" />
                             {fieldErrors.name && <p className="text-destructive text-xs mt-1">{fieldErrors.name}</p>}
                         </Field>
                         <Field className="mt-3">
                             <FieldLabel>Category Phase: <span className="text-destructive">*</span></FieldLabel>
                             <Select value={phase} onValueChange={(value) => handlePhaseChange(value || "")} id="phase">
-                                <SelectTrigger aria-label="Category phase" className="w-full">
+                                <SelectTrigger aria-label="Category phase" aria-invalid={!!fieldErrors.phase} className="w-full">
                                     <SelectValue className="text-foreground" placeholder="Select a Phase" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -212,7 +271,7 @@ function NewCatagory({ currentUser, onCreate }: { currentUser: UserData | null; 
                         </Field>
                         <Field className="mt-3">
                             <FieldLabel>Category Budget: <span className="text-destructive">*</span></FieldLabel>
-                            <Input aria-label="Category budget" value={budgetInput} onChange={(event) => handleBudgetChange(event.currentTarget.value)} id="budget" autoComplete="off" placeholder="New Category Total Budget"  />
+                            <Input aria-label="Category budget" aria-invalid={!!fieldErrors.budget} value={budgetInput} onChange={(event) => handleBudgetChange(event.currentTarget.value)} id="budget" autoComplete="off" placeholder="New Category Total Budget" />
                             {fieldErrors.budget && <p className="text-destructive text-xs mt-1">{fieldErrors.budget}</p>}
                         </Field>
                         <Field className="mt-3">
@@ -336,24 +395,25 @@ function BudgetCategory({ categoryID, categoryName, categoryPhase, categoryBudge
                     <h1 className="relative px-3 py-2 text-sm font-medium">{formatMoney(categorySpent)}<span className="mx-2">/</span>{formatMoney(categoryBudget)}</h1>
                 </div>
                 {canManageBudget(currentUser) && (
-                    <Button variant="ghost" size="icon" aria-label={`Edit ${categoryName}`} onClick={()=>{resetFields();setOpen(true);}}><EllipsisVertical /></Button>
+                    <Button variant="ghost" size="icon" aria-label={`Edit ${categoryName}`} onClick={() => { resetFields(); setOpen(true); }}><EllipsisVertical /></Button>
                 )}
             </div>
             <Drawer open={open} onOpenChange={(next) => { if (!next) resetFields(); setOpen(next); }} swipeDirection="right" >
                 <DrawerContent className="[--drawer-content-width:min(100vw,28rem)] [--drawer-content-height:100dvh] rounded-r-none">
                     <div className="flex items-center justify-between border-b p-6">
-                        <DrawerTitle className="text-lg font-semibold">Edit Category</DrawerTitle><DrawerClose render={<Button variant="ghost" size="icon" aria-label="Close category form" />}><X /></DrawerClose>
+                        <DrawerTitle className="text-lg font-semibold">Edit Category</DrawerTitle>
+                        <DrawerClose render={<Button variant="ghost" size="icon" aria-label="Close category form" />}><X /></DrawerClose>
                     </div>
                     <div className="min-h-0 flex-1 overflow-y-auto p-6">
                         <Field>
                             <FieldLabel>Category Name: <span className="text-destructive">*</span></FieldLabel>
-                            <Input aria-label="Category name" value={name} onChange={(event) => handleNameChange(event.currentTarget.value)} id="name" autoComplete="off" placeholder="New Budget Category Name"  />
+                            <Input aria-label="Category name" aria-invalid={!!fieldErrors.name} value={name} onChange={(event) => handleNameChange(event.currentTarget.value)} id="name" autoComplete="off" placeholder="New Budget Category Name" />
                             {fieldErrors.name && <p className="text-destructive text-xs mt-1">{fieldErrors.name}</p>}
                         </Field>
                         <Field className="mt-3">
                             <FieldLabel>Category Phase: <span className="text-destructive">*</span></FieldLabel>
                             <Select value={phase} onValueChange={(value) => handlePhaseChange(value || "")} id="phase">
-                                <SelectTrigger aria-label="Category phase" className="w-full">
+                                <SelectTrigger aria-label="Category phase" aria-invalid={!!fieldErrors.phase} className="w-full">
                                     <SelectValue className="text-foreground" placeholder="Select a Phase" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -366,7 +426,7 @@ function BudgetCategory({ categoryID, categoryName, categoryPhase, categoryBudge
                         </Field>
                         <Field className="mt-3">
                             <FieldLabel>Category Budget: <span className="text-destructive">*</span></FieldLabel>
-                            <Input aria-label="Category budget" value={budgetInput} onChange={(event) => handleBudgetChange(event.currentTarget.value)} id="budget" autoComplete="off" placeholder="New Category Total Budget"  />
+                            <Input aria-label="Category budget" aria-invalid={!!fieldErrors.budget} value={budgetInput} onChange={(event) => handleBudgetChange(event.currentTarget.value)} id="budget" autoComplete="off" placeholder="New Category Total Budget" />
                             {fieldErrors.budget && <p className="text-destructive text-xs mt-1">{fieldErrors.budget}</p>}
                         </Field>
                         <Field className="mt-3">
