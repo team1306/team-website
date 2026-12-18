@@ -27,7 +27,7 @@ import Item from "../dispalayPurchase/itemCard"
 import Approver, { approvalRoleLabel } from "./approverCard"
 import { Button } from "../ui/button"
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
-import { Input } from "@base-ui/react/input"
+import { Input } from "@/components/ui/input";
 import {
     Select,
     SelectContent,
@@ -515,7 +515,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                             )}
                             <div className="mt-1 pb-0">
                                 {(editMode) && (
-                                    <Input type="url" placeholder="Request Title" value={name} onValueChange={(value) => setName(String(value))} className="bg-mist-700 rounded-md font-title text-2xl ml-2 text-zinc-100 p-0 m-2 pl-2 font-bold"></Input>
+                                    <Input type="url" placeholder="Request Title" value={name} onValueChange={(value) => setName(String(value))} className="font-title h-11 m-2 text-xl md:text-xl font-bold"></Input>
                                 )}
                                 {(!editMode) && (
                                     <div className="flex items-center justify-start mt-1 pb-0">
@@ -592,7 +592,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                     <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
                                         <DialogContent className="bg-mist-400 p-4">
                                             <DialogTitle className="font-jetbrains text-xl font-bold">Reject Order</DialogTitle>
-                                            <Input type="text" value={statusReason} onValueChange={(value) => setReason(String(value))} className="bg-mist-800 rounded-md pl-2 text-sm flex-1 mr-2 text-zinc-100 mt-1"></Input>
+                                            <Input type="text" value={statusReason} onValueChange={(value) => setReason(String(value))} className="flex-1 mr-2 mt-1"></Input>
                                             <div className="flex">
                                                 <Button onClick={() => { setRejectOpen(false); editPurchase("rejected"); }} className="bg-destructive/50 text-zinc-100 hover::bg-red-600 w-fit p-2 ml-auto" variant="destructive">Reject</Button>
                                             </div>
@@ -601,7 +601,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                     <Dialog open={onHoldOpen} onOpenChange={setOnHoldOpen}>
                                         <DialogContent className="bg-mist-400 p-4">
                                             <DialogTitle className="font-jetbrains text-xl font-bold">Mark Order on Hold</DialogTitle>
-                                            <Input type="text" value={statusReason} onValueChange={(value) => setReason(String(value))} className="bg-mist-800 rounded-md pl-2 text-sm flex-1 mr-2 text-zinc-100 mt-1"></Input>
+                                            <Input type="text" value={statusReason} onValueChange={(value) => setReason(String(value))} className="flex-1 mr-2 mt-1"></Input>
                                             <div className="flex">
                                                 <Button onClick={() => { setOnHoldOpen(false); editPurchase("onHold"); }} className="bg-amber-500 text-zinc-100 hover::bg-amber-600 w-fit p-2 ml-auto">Mark On Hold</Button>
                                             </div>
@@ -612,7 +612,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
                                             <DialogTitle className="font-jetbrains text-xl font-bold">Mark Order as Received</DialogTitle>
                                             <div className="gap-0 w-full p-0">
                                                 <DialogDescription className="text-muted-foreground text-sm p-0 mt-1">What happened to the item?</DialogDescription>
-                                                <Input type="text" value={statusReason} onValueChange={(value) => setReason(String(value))} className="bg-mist-800 rounded-md pl-2 text-sm flex-1 mr-2 text-zinc-100 mt-1 w-full"></Input>
+                                                <Input type="text" value={statusReason} onValueChange={(value) => setReason(String(value))} className="flex-1 mr-2 mt-1 w-full"></Input>
                                             </div>
                                             <div className="flex">
                                                 <Button onClick={() => { setReceivedOpen(false); editPurchase("recived", false); }} className="bg-green-700 text-zinc-100 hover::bg-amber-600 w-fit p-2 ml-auto">Mark Received</Button>

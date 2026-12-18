@@ -359,13 +359,14 @@
 }
 
 /* Native select and close controls use the same readable surfaces. */
-:root[data-theme="vega"] :is([data-slot="select-trigger"], [data-slot="dialog-close"], [data-slot="drawer-close"]) {
+:root[data-theme="vega"] :is([data-slot="select-trigger"], [data-slot="input"], [data-slot="dialog-close"], [data-slot="drawer-close"]) {
   color: var(--foreground);
   background-color: var(--secondary);
   border: 1px solid var(--control-border);
   min-width: 24px;
   min-height: 24px;
 }
+:root[data-theme="vega"] :is([data-slot="select-trigger"], [data-slot="input"])[aria-invalid="true"] { border-color: var(--destructive); }
 :root[data-theme="vega"] [data-slot="avatar-fallback"] { background-color: var(--secondary); color: var(--foreground); }
 
 /* Shared button variants own their color pairs, including legacy callers. */

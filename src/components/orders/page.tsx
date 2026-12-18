@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@base-ui/react"
+import { Input } from "@/components/ui/input";
 import { useRouter } from 'next/navigation'
 import PurchaseItems from "@/components/purchaseItems";
 import { Switch } from "@/components/ui/switch";
@@ -368,12 +368,13 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
       <div ref={categoryDropdownRef} className="relative">
         <h1 className="font-jetbrians text-sm text-zinc-100 mb-1">Filter by Catagory:</h1>
         <Button
-          variant="secondary"
+          variant="outline"
           onClick={() => setCategoryDropdownOpen((open) => !open)}
-          className="bg-mist-500 text-base/6 font-normal h-7 px-2 py-0.5 text-zinc-100 rounded-lg hover:bg-mist-400 cursor-pointer flex items-center gap-2 min-w-48 justify-between"
+          aria-expanded={categoryDropdownOpen}
+          className="min-w-48 justify-between font-normal"
         >
           {label}
-          <ChevronDown className="size-4" />
+          <ChevronDown className="text-muted-foreground" />
         </Button>
         {categoryDropdownOpen && (
           <div className="absolute z-50 mt-1 w-64 max-h-80 overflow-y-auto bg-mist-700 border border-mist-500 rounded-lg p-2 shadow-lg">
@@ -402,11 +403,10 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
       <div>
         <h1 className="font-jetbrians text-sm text-zinc-100 mb-1">Sort by:</h1>
         <Select value={sortBy} onValueChange={(value) => setSortBy((value as SortOption) ?? "none")}>
-          <SelectTrigger className="bg-mist-500 text-base/6 font-normal h-7 px-2 py-0.5 text-zinc-100 rounded-lg hover:bg-mist-400 cursor-pointer flex items-center gap-2 min-w-48 justify-between border-0 [&_svg[data-sort-chevron]]:size-4 [&_svg:not([data-sort-chevron])]:hidden">
-            <SelectValue className="text-zinc-100" placeholder="Sort by">
+          <SelectTrigger className="min-w-48">
+            <SelectValue placeholder="Sort by">
               {(value: string) => SORT_OPTIONS.find((option) => option.value === value)?.label ?? "Sort by"}
             </SelectValue>
-            <ChevronDown data-sort-chevron className="size-4" />
           </SelectTrigger>
           <SelectContent className="min-w-48 bg-mist-700 border border-mist-500 rounded-lg p-2 shadow-lg">
             {SORT_OPTIONS.map((option) => (
@@ -498,11 +498,11 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
           <div className="flex justify-between items-start">
             <div className="flex mb-2">
               <Field>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                   <FieldLabel className="text-base text-zinc-100" htmlFor="searchBar">Search: </FieldLabel>
                   <div className="relative flex items-center">
                     <Search className="absolute left-2 size-4 text-zinc-400 pointer-events-none" />
-                    <Input className="bg-mist-500 text-base text-zinc-100 pl-8 w-96 rounded-lg" value={searchBarValue} onValueChange={(value) => setSearchBarValue(String(value))} type="text" id="searchBar" placeholder="Type to search..." />
+                    <Input className="pl-8 w-96" value={searchBarValue} onValueChange={(value) => setSearchBarValue(String(value))} type="text" id="searchBar" placeholder="Type to search..." />
                   </div>
                 </div>
               </Field>
@@ -540,7 +540,7 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
               <Field className="w-full">
                 <div className="relative flex items-center w-full">
                   <Search className="absolute left-2 size-4 text-zinc-400 pointer-events-none" />
-                  <Input className="bg-mist-500 text-base text-zinc-100 pl-8 w-full min-w-0 rounded-lg" value={searchBarValue} onValueChange={(value) => setSearchBarValue(String(value))} type="text" id="searchBar" aria-label="Search" placeholder="Type to search..." />
+                  <Input className="pl-8 w-full min-w-0" value={searchBarValue} onValueChange={(value) => setSearchBarValue(String(value))} type="text" id="searchBar" aria-label="Search" placeholder="Type to search..." />
                 </div>
               </Field>
               <Button
@@ -590,11 +590,11 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
           <div className="flex justify-between items-start">
             <div className="flex mb-2">
               <Field>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                   <FieldLabel className="text-base text-zinc-100" htmlFor="searchBar">Search: </FieldLabel>
                   <div className="relative flex items-center">
                     <Search className="absolute left-2 size-4 text-zinc-400 pointer-events-none" />
-                    <Input className="bg-mist-500 text-base text-zinc-100 pl-8 w-96 rounded-lg" value={searchBarValue} onValueChange={(value) => setSearchBarValue(String(value))} type="text" id="searchBar" placeholder="Type to search..." />
+                    <Input className="pl-8 w-96" value={searchBarValue} onValueChange={(value) => setSearchBarValue(String(value))} type="text" id="searchBar" placeholder="Type to search..." />
                   </div>
                 </div>
               </Field>
@@ -624,7 +624,7 @@ export default function Home({ currentUser, onCreate, purchases, loadPurchases }
               <Field className="w-full">
                 <div className="relative flex items-center w-full">
                   <Search className="absolute left-2 size-4 text-zinc-400 pointer-events-none" />
-                  <Input className="bg-mist-500 text-base text-zinc-100 pl-8 w-full min-w-0 rounded-lg" value={searchBarValue} onValueChange={(value) => setSearchBarValue(String(value))} type="text" id="searchBar" aria-label="Search" placeholder="Type to search..." />
+                  <Input className="pl-8 w-full min-w-0" value={searchBarValue} onValueChange={(value) => setSearchBarValue(String(value))} type="text" id="searchBar" aria-label="Search" placeholder="Type to search..." />
                 </div>
               </Field>
             </div>
