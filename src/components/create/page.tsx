@@ -26,7 +26,7 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 import { PieChart, Pie, Cell, Legend, ResponsiveContainer } from "recharts";
-import { Input } from "@base-ui/react"
+import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import Item from "@/components/createPurchase/itemCard";
 import { toast } from "@/components/ui/toast";
@@ -211,7 +211,7 @@ export default function Create({ currentUser, onDiscard }: CreateProps) {
                     <div className="p-2 w-full">
                         <Field>
                             <FieldLabel>Request Name: <span className="text-destructive">*</span></FieldLabel>
-                            <Input value={name} onValueChange={(value) => setName(value)} id="name" autoComplete="off" placeholder="ex: CTRE Restock" className="bg-input/20 border-1 border-zinc-100 rounded-md mt-1 text-xs p-1 w-full" />
+                            <Input value={name} onValueChange={(value) => setName(value)} id="name" autoComplete="off" placeholder="ex: CTRE Restock" className="mt-1 w-full" />
                         </Field>
                         <div className="grid grid-cols-2 gap-4">
                             <Field className="w-full">
@@ -244,7 +244,7 @@ export default function Create({ currentUser, onDiscard }: CreateProps) {
                                     </SelectContent>
                                 </Select>
                                 {(supplierPicker == "Other") && (
-                                    <Input value={otherSupplier} onValueChange={(otherSupplier) => setOtherSupplier(otherSupplier)} id="value" autoComplete="off" placeholder="Other Vendor Name" className="bg-input/20 border-1 border-zinc-100 rounded-md mt-1 text-sm p-1 w-full" />
+                                    <Input value={otherSupplier} onValueChange={(otherSupplier) => setOtherSupplier(otherSupplier)} id="value" autoComplete="off" placeholder="Other Vendor Name" className="mt-1 w-full" />
                                 )}
                             </Field>
                         </div>

@@ -7,7 +7,7 @@ import {
     DrawerTitle,
 } from "@/components/ui/drawer"
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@base-ui/react";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -271,7 +271,7 @@ function BudgetActions({ currentUser, onCreate }: { currentUser: UserData | null
                     <div className="p-2">
                         <Field>
                             <FieldLabel>Category Name: <span className="text-destructive">*</span></FieldLabel>
-                            <Input value={name} onValueChange={(value) => handleNameChange(value)} id="name" autoComplete="off" placeholder="New Budget Category Name" className="bg-input/20 border-1 border-zinc-100 rounded-md mt-1 text-xs p-1 w-full" />
+                            <Input value={name} onValueChange={(value) => handleNameChange(value)} id="name" autoComplete="off" placeholder="New Budget Category Name" className="mt-1 w-full" />
                             {fieldErrors.name && <p className="text-destructive text-xs mt-1">{fieldErrors.name}</p>}
                         </Field>
                         <Field className="mt-3">
@@ -290,7 +290,7 @@ function BudgetActions({ currentUser, onCreate }: { currentUser: UserData | null
                         </Field>
                         <Field className="mt-3">
                             <FieldLabel>Category Budget: <span className="text-destructive">*</span></FieldLabel>
-                            <Input value={budgetInput} onValueChange={(value) => handleBudgetChange(value)} id="budget" autoComplete="off" placeholder="New Category Total Budget" className="bg-input/20 border-1 border-zinc-100 rounded-md mt-1 text-xs p-1 w-full" />
+                            <Input value={budgetInput} onValueChange={(value) => handleBudgetChange(value)} id="budget" autoComplete="off" placeholder="New Category Total Budget" className="mt-1 w-full" />
                             {fieldErrors.budget && <p className="text-destructive text-xs mt-1">{fieldErrors.budget}</p>}
                         </Field>
                         <Field className="mt-3">
@@ -442,7 +442,7 @@ function BudgetCategory({ categoryID, categoryName, categoryPhase, categoryBudge
                     <div className="p-2">
                         <Field>
                             <FieldLabel>Category Name: <span className="text-destructive">*</span></FieldLabel>
-                            <Input value={name} onValueChange={(value) => handleNameChange(value)} id="name" autoComplete="off" placeholder="New Budget Category Name" className="bg-input/20 border-1 border-zinc-100 rounded-md mt-1 text-xs p-1 w-full" />
+                            <Input value={name} onValueChange={(value) => handleNameChange(value)} id="name" autoComplete="off" placeholder="New Budget Category Name" className="mt-1 w-full" />
                             {fieldErrors.name && <p className="text-destructive text-xs mt-1">{fieldErrors.name}</p>}
                         </Field>
                         <Field className="mt-3">
@@ -461,7 +461,7 @@ function BudgetCategory({ categoryID, categoryName, categoryPhase, categoryBudge
                         </Field>
                         <Field className="mt-3">
                             <FieldLabel>Category Budget: <span className="text-destructive">*</span></FieldLabel>
-                            <Input value={budgetInput} onValueChange={(value) => handleBudgetChange(value)} id="budget" autoComplete="off" placeholder="New Category Total Budget" className="bg-input/20 border-1 border-zinc-100 rounded-md mt-1 text-xs p-1 w-full" />
+                            <Input value={budgetInput} onValueChange={(value) => handleBudgetChange(value)} id="budget" autoComplete="off" placeholder="New Category Total Budget" className="mt-1 w-full" />
                             {fieldErrors.budget && <p className="text-destructive text-xs mt-1">{fieldErrors.budget}</p>}
                         </Field>
                         <Field className="mt-3">

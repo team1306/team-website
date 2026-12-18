@@ -28,7 +28,7 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog"
 import { useState } from "react";
-import { Input } from "@base-ui/react";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 interface UserData {
@@ -192,7 +192,7 @@ export default function User({ id, name, role, profilePicture, onRoleGranted }: 
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="bg-mist-400 p-4">
                     <DialogTitle className="font-jetbrains text-xl font-bold">Change {name}'s name</DialogTitle>
-                    <Input type="text" value={newName} onValueChange={(value) => setNewName(String(value))} className="bg-mist-800 rounded-md pl-2 text-sm flex-1 mr-2 text-zinc-100 mt-1"></Input>
+                    <Input type="text" value={newName} onValueChange={(value) => setNewName(String(value))} className="flex-1 mr-2 mt-1"></Input>
                     <div className="flex items-center">
                         <Button onClick={() => { setOpen(false); updateUserName(); }} className="bg-amber-500 text-zinc-100 hover::bg-amber-600 w-fit p-2 ml-auto">Save</Button>
                     </div>

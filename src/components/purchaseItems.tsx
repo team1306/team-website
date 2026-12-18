@@ -3,7 +3,7 @@ import { Button } from "./ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "./ui/drawer";
 import { useEffect } from "react";
 import { Card, CardTitle, CardDescription } from "./ui/card";
-import { Input } from "@base-ui/react";
+import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "./ui/field";
 import { Globe } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -259,19 +259,19 @@ function Vendor({ items, vendorName, orderedIds, fees, toggleItemPurchased, onFe
                     <FieldLabel className="text-sm text-zinc-100">Tax<span className="text-destructive">*</span>: </FieldLabel>
                     <div className="relative mt-1 mr-2 w-full">
                         <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-zinc-400 pointer-events-none">$</span>
-                        <Input type="text" inputMode="decimal" placeholder="0.00" value={fees.tax} onValueChange={(value) => onFeeChange("tax", value)} className="bg-card border border-input rounded-md pl-5 text-sm text-zinc-100 w-full"></Input>
+                        <Input type="text" inputMode="decimal" placeholder="0.00" value={fees.tax} onValueChange={(value) => onFeeChange("tax", value)} className="pl-5 w-full"></Input>
                     </div>
                 </Field>
                 <Field className="w-1/4 h-fit">
                     <FieldLabel className="text-sm text-zinc-100">Shipping<span className="text-destructive">*</span>: </FieldLabel>
                     <div className="relative mt-1 mr-2 w-full">
                         <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-zinc-400 pointer-events-none">$</span>
-                        <Input type="text" inputMode="decimal" placeholder="0.00" value={fees.shipping} onValueChange={(value) => onFeeChange("shipping", value)} className="bg-card border border-input rounded-md pl-5 text-sm text-zinc-100 w-full"></Input>
+                        <Input type="text" inputMode="decimal" placeholder="0.00" value={fees.shipping} onValueChange={(value) => onFeeChange("shipping", value)} className="pl-5 w-full"></Input>
                     </div>
                 </Field>
                 <Field className="w-1/2 h-fit">
                     <FieldLabel className="text-sm text-zinc-100">Order Number: </FieldLabel>
-                    <Input type="text" placeholder="" value={fees.orderNumber} onValueChange={(value) => onFeeChange("orderNumber", value)} className="bg-card border border-input rounded-md pl-2 text-sm flex-1 mr-2 text-zinc-100 mt-1 w-full"></Input>
+                    <Input type="text" placeholder="" value={fees.orderNumber} onValueChange={(value) => onFeeChange("orderNumber", value)} className="flex-1 mr-2 mt-1 w-full"></Input>
                 </Field>
             </div>
         </Card>
