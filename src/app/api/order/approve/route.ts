@@ -1,4 +1,5 @@
-import { isAmazonVendor } from "@/lib/orderPolicy";
+import { getOrderActor } from "@/lib/orderActor";
+import { canApproveRole, isAmazonVendor } from "@/lib/orderPolicy";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from "next/headers";
@@ -102,12 +103,9 @@ export async function POST(request: NextRequest) {
     const body: PurchaseApprove = await request.json();
     const { itemID, approvalRole } = body;
 
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    const approverUserId = authData?.user?.id;
-
-    if (authError || !approverUserId) {
-        return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
+    const actor = await getOrderActor(supabase);
+    if (actor instanceof NextResponse) return actor;
+    const approverUserId = actor.id;
 
     const { data: purchase, error: fetchError } = await supabase
         .from("purchases")
@@ -120,7 +118,12 @@ export async function POST(request: NextRequest) {
     }
 
     if (purchase.status !== "needsAproval") {
-        return NextResponse.json({ status: 400 });
+        return NextResponse.json({ error: "Order is not awaiting approval" }, { status: 409 });
+    }
+
+    const total = Math.max(Number(purchase.cost), getCost(purchase.items ?? []));
+    if (!canApproveRole(actor.role, approvalRole, total)) {
+        return NextResponse.json({ error: "Cannot approve this role" }, { status: 403 });
     }
 
     const approvers = purchase.approvers as Approver[];
@@ -149,16 +152,20 @@ export async function POST(request: NextRequest) {
             status: newStatus,
         })
         .eq("purchaseID", itemID)
+        .eq("status", purchase.status)
         .select()
-        .single();
+        .maybeSingle();
 
     if (updateError) {
         return NextResponse.json({ error: "Failed to update purchase" }, { status: 500 });
     }
+    if (!updated) {
+        return NextResponse.json({ error: "Purchase changed, try again" }, { status: 409 });
+    }
 
     after(async () => {
         try {
-            const threadTs: string | null = (purchase as any)["slack-thread-id"] ?? null;
+            const threadTs: string | null = purchase["slack-thread-id"] ?? null;
 
             const { data: userRow, error: userError } = await supabase
                 .from("users")

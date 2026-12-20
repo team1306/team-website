@@ -173,8 +173,9 @@ export default function PurchaseItems({ orders, onPurchased }: PurchaseItemsProp
 
             const data = await res.json();
 
-            if (!res.ok) {
-                setError(data.error || "Failed to save purchases");
+            if (!res.ok || data.errors?.length) {
+                setError(data.error || data.errors?.[0]?.error || "Failed to save purchases");
+                if (res.status === 409 || data.updated?.length) onPurchased();
                 return;
             }
 
@@ -184,7 +185,6 @@ export default function PurchaseItems({ orders, onPurchased }: PurchaseItemsProp
             setError("Failed to save purchases");
         } finally {
             setSubmitting(false);
-            setOpen(false);
         }
     }
 
@@ -220,6 +220,7 @@ export default function PurchaseItems({ orders, onPurchased }: PurchaseItemsProp
                             ))}
                             <Card className="bg-card border border-border pb-0 p-0 mb-10 p-2">
                                 <CardTitle className="text-zinc-100 text-2xl font-bold">Total Spending: ${calculateTotalCost().toFixed(2)}</CardTitle>
+                                {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
                                 <Button onClick={() => submitPurchases()} disabled={submitting || partialOrders.length > 0} className="">Purchase Items</Button>
                             </Card>
                         </ScrollArea>
