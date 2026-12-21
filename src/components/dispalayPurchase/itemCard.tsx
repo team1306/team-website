@@ -19,7 +19,7 @@ export default function Item({ name, cost, quantity, link, notes, isKrakenMode =
     const lineTotal = Number(cost) * Number(quantity);
     const priceText = isKrakenMode
         ? `${(Number(cost) / KRAKEN_DIVISOR).toFixed(2)} u/krkn`
-        : `x${quantity} at $${cost}`;
+        : `x${quantity} at $${Number(cost).toFixed(2)}`;
     const lineTotalText = isKrakenMode
         ? `${(lineTotal / KRAKEN_DIVISOR).toFixed(2)} krkns`
         : `$${lineTotal.toFixed(2)}`;
