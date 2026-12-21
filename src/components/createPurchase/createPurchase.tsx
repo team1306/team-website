@@ -256,13 +256,13 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
                 overrideOpen(false);
             } else {
                 toast.add({
-                    type: "error", title: "Could not create request", description: "Your draft is saved here. Please try again.",
+                    type: "error", title: "Could not create request", description: "Your entries are still in this form—please try again without refreshing.",
                 });
             }
         } catch (err) {
             console.error(err);
             toast.add({
-                type: "error", title: "Could not create request", description: "Your draft is saved here. Please try again.",
+                type: "error", title: "Could not create request", description: "Your entries are still in this form—please try again without refreshing.",
             });
         } finally {
             setSubmitting(false);
@@ -283,7 +283,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
             {supplierPicker==="Other" && <label className="grid min-w-0 content-start gap-2 text-sm font-medium"><span>Supplier name</span><Input required placeholder="Enter supplier name" value={otherSupplier} onChange={(event) => handleOtherSupplierChange(event.currentTarget.value)} aria-invalid={!!errors.otherSupplier}/>{errors.otherSupplier && <span className="text-xs text-destructive">{errors.otherSupplier}</span>}</label>}
             <section className="space-y-4 border-t pt-6"><div className="flex items-center justify-between"><h3 className="font-semibold">Items</h3><Button variant="outline" size="sm" onClick={addItem}><Plus data-icon="inline-start" />Add item</Button></div>
               {items.length===0 && <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Add a product, its quantity, and a link to the supplier.</div>}
-              {items.map(item=><Item key={item.id} id={item.id} name={item.ItemName} cost={item.ItemCost} quantity={item.ItemQuantity} link={item.ItemLink} comments={item.comments} onDelete={deleteItem} onUpdate={updateItem} defaultEdit showErrors={showItemErrors} />)}
+              {items.map(item=><Item key={item.id} id={item.id} name={item.ItemName} cost={item.ItemCost} quantity={item.ItemQuantity} link={item.ItemLink} comments={item.comments} onDelete={deleteItem} onUpdate={updateItem} showErrors={showItemErrors} />)}
               {errors.items && <p role="alert" className="text-sm text-destructive">{errors.items}</p>}
             </section>
             {catagory && <div className="rounded-lg bg-muted p-4 text-sm"><div className="flex justify-between gap-4"><span className="text-muted-foreground">Budget remaining after this request</span><span className="font-medium tabular-nums">{(selectedCategoryBudget-selectedCategorySpent-orderTotal).toLocaleString("en-US",{style:"currency",currency:"USD"})}</span></div></div>}

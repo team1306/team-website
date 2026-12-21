@@ -122,6 +122,13 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-mist-200: var(--muted-foreground);
+  --color-mist-400: var(--popover);
+  --color-mist-500: var(--secondary);
+  --color-mist-600: var(--card);
+  --color-mist-700: var(--muted);
+  --color-mist-800: var(--background);
+  --color-mist-900: var(--background);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -214,6 +221,213 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* shadcn v4 OKLCH elevation steps tinted with the user-selected accent. */
+:root[data-theme="vega"] {
+  color-scheme: light;
+  --background: color-mix(in oklch, var(--primary) 13%, oklch(0.925 0 0));
+  --foreground: oklch(0.145 0 0);
+  --card: color-mix(in oklch, var(--primary) 4%, oklch(0.99 0 0));
+  --card-foreground: oklch(0.145 0 0);
+  --popover: color-mix(in oklch, var(--primary) 10%, oklch(0.945 0 0));
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: #c12323;
+  --primary-foreground: #ffffff;
+  --secondary: color-mix(in oklch, var(--primary) 15%, oklch(0.92 0 0));
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: color-mix(in oklch, var(--primary) 8%, oklch(0.96 0 0));
+  --muted-foreground: color-mix(in oklch, var(--primary) 14%, oklch(0.42 0 0));
+  --accent: var(--secondary);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-button: oklch(0.577 0.245 27.325);
+  --destructive-button-hover: oklch(0.505 0.213 27.518);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: color-mix(in oklch, var(--primary) 24%, oklch(0.84 0 0));
+  --input: color-mix(in oklch, var(--primary) 20%, oklch(0.80 0 0));
+  --ring: var(--primary);
+  --control-border: color-mix(in oklch, var(--primary) 22%, oklch(0.76 0 0));
+  --link: color-mix(in oklch, var(--primary) 80%, var(--foreground));
+  --status-warning: #b45309;
+  --status-orange: #c2410c;
+  --status-blue: #0369a1;
+  --status-red: #b91c1c;
+  --status-purple: #6d28d9;
+  --status-green: #15803d;
+  --chart-1: color-mix(in oklch, var(--primary) 100%, var(--foreground));
+  --chart-2: color-mix(in oklch, var(--primary) 75%, var(--foreground));
+  --chart-3: color-mix(in oklch, var(--primary) 55%, var(--foreground));
+  --chart-4: color-mix(in oklch, var(--primary) 35%, var(--foreground));
+  --chart-5: color-mix(in oklch, var(--primary) 15%, var(--foreground));
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+:root.dark[data-theme="vega"] {
+  color-scheme: dark;
+  --background: color-mix(in oklch, var(--primary) 6%, oklch(0.14 0 0));
+  --foreground: oklch(0.985 0 0);
+  --card: color-mix(in oklch, var(--primary) 12%, oklch(0.225 0 0));
+  --card-foreground: oklch(0.985 0 0);
+  --popover: color-mix(in oklch, var(--primary) 8%, oklch(0.175 0 0));
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: #c12323;
+  --primary-foreground: #ffffff;
+  --secondary: color-mix(in oklch, var(--primary) 17%, oklch(0.275 0 0));
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: color-mix(in oklch, var(--primary) 10%, oklch(0.205 0 0));
+  --muted-foreground: color-mix(in oklch, var(--primary) 12%, oklch(0.78 0 0));
+  --accent: var(--secondary);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-button: oklch(0.577 0.245 27.325);
+  --destructive-button-hover: oklch(0.505 0.213 27.518);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: color-mix(in oklch, var(--primary) 24%, oklch(0.36 0 0));
+  --input: color-mix(in oklch, var(--primary) 24%, oklch(0.42 0 0));
+  --ring: var(--primary);
+  --control-border: color-mix(in oklch, var(--primary) 24%, oklch(0.48 0 0));
+  --link: color-mix(in oklch, var(--primary) 75%, var(--foreground));
+  --status-warning: #fcd34d;
+  --status-orange: #fdba74;
+  --status-blue: #7dd3fc;
+  --status-red: #fca5a5;
+  --status-purple: #c4b5fd;
+  --status-green: #6ee7b7;
+  --chart-1: color-mix(in oklch, var(--primary) 100%, var(--foreground));
+  --chart-2: color-mix(in oklch, var(--primary) 75%, var(--foreground));
+  --chart-3: color-mix(in oklch, var(--primary) 55%, var(--foreground));
+  --chart-4: color-mix(in oklch, var(--primary) 35%, var(--foreground));
+  --chart-5: color-mix(in oklch, var(--primary) 15%, var(--foreground));
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+:root[data-theme="vega"] .status-badge {
+  background: color-mix(in srgb, var(--status-color) 12%, transparent);
+  color: var(--status-color);
+  border: 1px solid color-mix(in srgb, var(--status-color) 25%, transparent);
+}
+:root[data-theme="vega"] .status-needs-approval { --status-color: var(--status-warning); }
+:root[data-theme="vega"] .status-on-hold { --status-color: var(--status-orange); }
+:root[data-theme="vega"] .status-approved { --status-color: var(--status-blue); }
+:root[data-theme="vega"] .status-rejected { --status-color: var(--status-red); }
+:root[data-theme="vega"] .status-purchased,
+:root[data-theme="vega"] .status-self-purchased { --status-color: var(--status-purple); }
+:root[data-theme="vega"] .status-received { --status-color: var(--status-green); }
+
+/* Match New-UI surfaces without bringing over its layout changes. */
+:root[data-theme="vega"] .purchase-summary-card { background-color: var(--card); }
+:root[data-theme="vega"] .purchase-summary-card:hover { background-color: var(--accent); }
+:root[data-theme="vega"] .purchase-detail-drawer { background-color: var(--popover); }
+:root[data-theme="vega"] .purchase-detail-drawer .bg-mist-800:not(.purchase-detail-header) { background-color: var(--card); }
+:root[data-theme="vega"] .purchase-detail-header,
+:root[data-theme="vega"] .purchase-summary-facts,
+:root[data-theme="vega"] .purchase-item-note { background-color: transparent; }
+:root[data-theme="vega"] .purchase-item-surface {
+  background-color: var(--secondary);
+  border: 1px solid var(--border);
+}
+:root[data-theme="vega"] .purchase-item-surface input {
+  background-color: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--control-border);
+}
+
+/* Legacy text utilities follow the active surface in both display modes. */
+:root[data-theme="vega"] { --legacy-light-text: var(--foreground); }
+:root[data-theme="vega"] :is(.bg-red-600, .bg-red-700, .bg-red-900, .bg-amber-600, .bg-amber-700, .bg-yellow-900, .bg-orange-600, .bg-green-600, .bg-green-700, .bg-green-900) { --legacy-light-text: #ffffff; }
+:root[data-theme="vega"] :is(.text-zinc-100, .text-zinc-200, .text-white, .text-slate-100) { color: var(--legacy-light-text); }
+:root[data-theme="vega"] :is(.text-zinc-300, .text-zinc-400) { color: var(--muted-foreground); }
+:root[data-theme="vega"] [data-slot="badge"]:not(.status-badge) {
+  background-color: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+
+/* Native select and close controls use the same readable surfaces. */
+:root[data-theme="vega"] :is([data-slot="select-trigger"], [data-slot="dialog-close"], [data-slot="drawer-close"]) {
+  color: var(--foreground);
+  background-color: var(--secondary);
+  border: 1px solid var(--control-border);
+  min-width: 24px;
+  min-height: 24px;
+}
+:root[data-theme="vega"] [data-slot="avatar-fallback"] { background-color: var(--secondary); color: var(--foreground); }
+
+/* Shared button variants own their color pairs, including legacy callers. */
+:root[data-theme="vega"] [data-slot="button"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid transparent;
+  min-height: 24px;
+  min-width: 24px;
+}
+:root[data-theme="vega"] [data-slot="button"]:hover {
+  background-color: var(--primary-hover, var(--primary));
+  color: var(--primary-hover-foreground, var(--primary-foreground));
+}
+:root[data-theme="vega"] [data-slot="button"]:is([data-variant="secondary"], [data-variant="outline"], [data-variant="ghost"]),
+:root[data-theme="vega"] .nav-button {
+  background-color: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--control-border);
+}
+:root[data-theme="vega"] [data-slot="button"]:is([data-variant="secondary"], [data-variant="outline"], [data-variant="ghost"]):hover,
+:root[data-theme="vega"] .nav-button:hover {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+:root[data-theme="vega"] .nav-button[aria-current="page"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+:root[data-theme="vega"] [data-slot="button"][data-variant="destructive"] {
+  background-color: var(--destructive-button);
+  color: var(--destructive-foreground);
+  border: 1px solid transparent;
+}
+:root[data-theme="vega"] [data-slot="button"][data-variant="destructive"]:hover {
+  background-color: var(--destructive-button-hover);
+  color: var(--destructive-foreground);
+}
+:root[data-theme="vega"] [data-slot="button"][data-variant="link"] {
+  background-color: transparent;
+  color: var(--link);
+  border-color: transparent;
+  text-decoration: underline;
+}
+:root[data-theme="vega"] :is([data-slot="toggle"], [data-slot="toggle-group-item"]) {
+  background-color: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--control-border);
+  min-height: 24px;
+  min-width: 24px;
+}
+:root[data-theme="vega"] :is([data-slot="toggle"], [data-slot="toggle-group-item"]):hover { background-color: var(--secondary); }
+:root[data-theme="vega"] :is([data-slot="toggle"], [data-slot="toggle-group-item"])[aria-pressed="true"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+  font-weight: 700;
+}
+:root[data-theme="vega"] :is(button, [role="button"], [role="menuitem"], input, select, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
 }
 
 @layer base {
