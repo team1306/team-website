@@ -39,7 +39,7 @@ export function validateItem(name: string, cost: number, quantity: number, link:
     }
 
     if (!isValidLink(link)) {
-        errors.link = "Link is invalid";
+        errors.link = link.trim() === "" ? "Add a link" : "Link is invalid";
     }
 
     return errors;
@@ -126,6 +126,9 @@ export default function Item({ id, name, cost, quantity, link, onDelete, onUpdat
                     Link:
                     <Input type="url" placeholder="https://example.com" aria-invalid={Boolean(errors.link)} value={link ?? ""} onValueChange={(value) => onUpdate(id, { link: String(value) })} className={`bg-mist-800 rounded-md pl-2 min-w-0 flex-1 ${errors.link ? "border-2 border-red-600" : ""}`} />
                 </label>
+                {Object.keys(errors).length > 0 && (
+                    <p className="mt-1 text-sm text-destructive">{Object.values(errors).join(". ")}</p>
+                )}
             </div>
             {containsNote && (
                 <Card className="purchase-item-note mt-2 p-1 mb-0 bg-red-900 rounded-t-none rounded-b-md">

@@ -347,6 +347,12 @@
   border: 1px solid var(--control-border);
 }
 
+/* Keep invalid fields visible over the themed borders above. */
+:root[data-theme="vega"] .purchase-item-surface input[aria-invalid="true"],
+:root[data-theme="vega"] [data-slot="select-trigger"][aria-invalid="true"] {
+  border: 2px solid var(--destructive);
+}
+
 /* Legacy text utilities follow the active surface in both display modes. */
 :root[data-theme="vega"] { --legacy-light-text: var(--foreground); }
 :root[data-theme="vega"] :is(.bg-red-600, .bg-red-700, .bg-red-900, .bg-amber-600, .bg-amber-700, .bg-yellow-900, .bg-orange-600, .bg-green-600, .bg-green-700, .bg-green-900) { --legacy-light-text: #ffffff; }
