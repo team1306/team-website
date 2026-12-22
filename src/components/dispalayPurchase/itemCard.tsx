@@ -1,8 +1,7 @@
 'use client'
 
-import { Globe } from "lucide-react"
 import { Card, CardTitle, CardDescription } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { ItemLink } from "@/components/itemLink"
 
 interface Item {
     name: string;
@@ -23,10 +22,10 @@ export default function Item({ name, cost, quantity, link, notes, isKrakenMode =
     return (
         <Card className="purchase-item-surface bg-mist-700 h-fit gap-0 p-0 mb-2">
             <div className="p-2">
-                <div className="flex">
-                    <CardTitle className="text-lg text-zinc-100 font-bold mb-1">{name}</CardTitle>
-                    <div className="flex ml-auto">
-                        <Button aria-label={`Open link for ${name}`} className="bg-zinc-100 text-black text-lg hover:bg-zinc-300" onClick={() => window.open(link, "_blank")}><Globe /></Button>
+                <div className="flex gap-2">
+                    <CardTitle className="min-w-0 text-lg text-zinc-100 font-bold mb-1">{name}</CardTitle>
+                    <div className="flex ml-auto shrink-0 items-start">
+                        <ItemLink href={link} name={name} />
                     </div>
                 </div>
                 <CardDescription className={isKrakenMode ? "text-sm text-blue-500" : "text-sm text-zinc-300"}>{priceText}</CardDescription>

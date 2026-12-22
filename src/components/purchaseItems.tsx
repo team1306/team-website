@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { Card, CardTitle, CardDescription } from "./ui/card";
 import { Input } from "@base-ui/react";
 import { Field, FieldLabel } from "./ui/field";
-import { Globe } from "lucide-react";
+import { ItemLink } from "./itemLink";
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { ItemData, PurchaseData } from "./orders/page";
 
@@ -293,13 +293,15 @@ interface item {
 }
 
 
-function Item({ id, ItemName, orderName, ItemCost, ItemQuantity, ItemLink, toggleItemPurchased, ordered }: item) {
+function Item({ id, ItemName, orderName, ItemCost, ItemQuantity, ItemLink: link, toggleItemPurchased, ordered }: item) {
 
     return (
         <Card onClick={() => toggleItemPurchased(id)} className={`p-1 gap-0 cursor-pointer ${ordered ? "bg-emerald-600" : "bg-mist-500"}`}>
-            <div className="flex">
-                <CardTitle className="text-zinc-100">{ItemName}~{orderName}</CardTitle>
-                <Button className="bg-zinc-100 text-black text-lg hover:bg-zinc-300 ml-auto" onClick={(e) => { e.stopPropagation(); window.open(ItemLink, "_blank") }}><Globe /></Button>
+            <div className="flex gap-2">
+                <CardTitle className="min-w-0 text-zinc-100">{ItemName}~{orderName}</CardTitle>
+                <div className="ml-auto shrink-0">
+                    <ItemLink href={link} name={ItemName} />
+                </div>
             </div>
             <CardDescription className="text-zinc-200">x{ItemQuantity} at ${ItemCost.toFixed(2)}</CardDescription>
         </Card>
