@@ -24,6 +24,7 @@ import { useState, useEffect } from "react";
 import Item, { validateItem } from "./itemCard";
 import { toast } from "@/components/ui/toast"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { budgetHue } from "@/lib/budgetHue";
 
 interface UserData {
     id: string;
@@ -276,16 +277,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
         }
     }
 
-    function budgetHue(): number {
-        if (selectedCategoryBudget <= 0) return 205;
-        const percent = ((selectedCategorySpent + orderTotal) / selectedCategoryBudget) * 100;
-        if (percent >= 100) return 0;
-        if (percent >= 75) return 20;
-        if (percent >= 50) return 50;
-        return 120;
-    }
-
-    const budgetTextColor = `color-mix(in srgb, hsl(${budgetHue()}, 80%, 42%) 75%, var(--foreground))`;
+    const budgetTextColor = `color-mix(in srgb, hsl(${budgetHue(selectedCategorySpent + orderTotal, selectedCategoryBudget)}, 80%, 42%) 75%, var(--foreground))`;
 
     function budgetRemainPercent(): number {
         if (selectedCategoryBudget <= 0) return 0;
