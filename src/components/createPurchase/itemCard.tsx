@@ -63,11 +63,16 @@ interface Item {
 
 export default function Item({ id, name, cost, quantity, link, onDelete, onUpdate, defaultEdit, showErrors, itemErrors, initialNotes = "" }: Item) {
     const [containsNote, setContainsNote] = useState(Boolean(initialNotes));
-    const [quantityValue, setQuantityValue] = useState(quantity === 0 ? "" : String(quantity));
-    const [costValue, setCostValue] = useState(cost === 0 ? "" : String(cost));
+    const [quantityValue, setQuantityValue] = useState(String(quantity));
+    const [costValue, setCostValue] = useState(String(cost));
     const [notes, setNotes] = useState(initialNotes);
 
     const errors = itemErrors ?? (showErrors ? validateItem(name, cost, quantity, link) : {});
+
+    // Select a lone 0 so that typing replaces it instead of adding to it.
+    const selectZero = (event: { currentTarget: HTMLInputElement }) => {
+        if (event.currentTarget.value === "0") event.currentTarget.select();
+    };
 
     const handleQuantityChange = (value: string, event: Input.ChangeEventDetails) => {
         const quantity = Number(value);
@@ -120,7 +125,7 @@ export default function Item({ id, name, cost, quantity, link, onDelete, onUpdat
                     </div>
                 </div>
                 <CardDescription className="text-sm text-zinc-300">
-                    x<Input className={`bg-mist-800 rounded-md pl-2 w-12 ml-1 ${errors.quantity ? "border-2 border-red-600" : ""}`} aria-label="Quantity" aria-invalid={Boolean(errors.quantity)} value={quantityValue} type="text" inputMode="numeric" onValueChange={handleQuantityChange} /> at $<Input className={`bg-mist-800 rounded-md pl-2 w-24 ml-1 ${errors.cost ? "border-2 border-red-600" : ""}`} aria-label="Unit cost" aria-invalid={Boolean(errors.cost)} value={costValue} type="text" inputMode="decimal" onValueChange={handleCostChange} />
+                    x<Input className={`bg-mist-800 rounded-md pl-2 w-12 ml-1 ${errors.quantity ? "border-2 border-red-600" : ""}`} aria-label="Quantity" aria-invalid={Boolean(errors.quantity)} value={quantityValue} type="text" inputMode="numeric" onValueChange={handleQuantityChange} onFocus={selectZero} onBlur={() => setQuantityValue((value) => value || "0")} /> at $<Input className={`bg-mist-800 rounded-md pl-2 w-24 ml-1 ${errors.cost ? "border-2 border-red-600" : ""}`} aria-label="Unit cost" aria-invalid={Boolean(errors.cost)} value={costValue} type="text" inputMode="decimal" onValueChange={handleCostChange} onFocus={selectZero} onBlur={() => setCostValue((value) => value === "" || value === "." ? "0" : value)} />
                 </CardDescription>
                 <label className="flex items-center gap-1 mt-1 text-sm text-zinc-100">
                     Link:
