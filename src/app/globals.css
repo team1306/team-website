@@ -444,3 +444,11 @@
     @apply font-sans;
   }
 }
+
+.app-main {
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
