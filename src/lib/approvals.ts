@@ -1,4 +1,5 @@
 import { getCost, type ItemData } from "./orderItems";
+import { requiresTierTwoApproval } from "./orderPolicy";
 
 export interface Approver {
     approved: boolean;
@@ -7,7 +8,7 @@ export interface Approver {
 }
 
 export function createApprovers(totalCost: number, requestorId: string, requestorRole: string | null) {
-  const isTierTwo = totalCost > 250;
+  const isTierTwo = requiresTierTwoApproval(totalCost);
   const mentorRole = isTierTwo ? "mentorLead" : "mentor";
   const requiredRoles = isTierTwo
     ? ["studentLead", mentorRole, "president"]
@@ -27,7 +28,7 @@ export function createApprovers(totalCost: number, requestorId: string, requesto
 }
 
 export function resetApprovers(items: ItemData[]) {
-  if (getCost(items) > 250) {
+  if (requiresTierTwoApproval(getCost(items))) {
     return ([
       { approverName: "", approverPicture: "", requiredRole: "studentLead", approved: false },
       { approverName: "", approverPicture: "", requiredRole: "mentorLead", approved: false },

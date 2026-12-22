@@ -1,5 +1,5 @@
 'use client'
-import { isAmazonVendor } from "@/lib/orderPolicy";
+import { isAmazonVendor, requiresTierTwoApproval } from "@/lib/orderPolicy";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { EllipsisVertical, Pencil } from "lucide-react"
@@ -254,15 +254,6 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
         }
     }
 
-    const isTierTwo = () => {
-        if (calculatePrice() > 250) {
-            return (true);
-        }
-        else {
-            return (false);
-        }
-    }
-
     const calcPercent = () => {
         return (Math.round(((categoryMax - calculatePrice()) / categoryMax) * 100))
     }
@@ -287,7 +278,7 @@ export default function Purchase({ id, itemName, cost, requestor, catagory, requ
             case "mentorLead":
                 return ["mentorLead", "programDirector"].includes(user.role);
             case "studentLead":
-                return user.role === "studentLead" || (user.role === "president" && !isTierTwo());
+                return user.role === "studentLead" || (user.role === "president" && !requiresTierTwoApproval(calculatePrice()));
             case "president":
                 return user.role === "president";
             default:

@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { approve, createApprovers, resetApprovers, withdraw } from "@/lib/approvals";
+import { getCost } from "@/lib/orderItems";
 import { item } from "./item";
 
 const low = ["studentLead", "mentor"];
@@ -15,6 +16,17 @@ test.each([
         roles.map(requiredRole => ({ requiredRole, approved: false, approverName: "", approverPicture: "" })),
     );
 });
+
+test.each([[153.61, low], [153.62, high]] as const)(
+    "creation and edit use the total in cents for 3 × $32.13 plus $%s", (price, roles) => {
+        const items = [
+            { ...item, ItemCost: 32.13, ItemQuantity: 3 },
+            { ...item, id: "2", ItemCost: price, ItemQuantity: 1 },
+        ];
+        expect(createApprovers(getCost(items), "u", null).map(a => a.requiredRole)).toEqual(roles);
+        expect(resetApprovers(items).map(a => a.requiredRole)).toEqual(roles);
+    },
+);
 
 test("increasing the quantity across the threshold resets every approval", () => {
     const part = { ...item, ItemCost: 125 };
@@ -49,6 +61,20 @@ test("only the final approval advances the order", () => {
         updatedApprovers: complete, newStatus: "approved", allApproved: true,
     });
     expect(empty[0].approved).toBe(false);
+});
+
+test("high-cost orders stay pending until all three roles approve", () => {
+    let slots = createApprovers(251, "u", null);
+    for (const [index, role] of high.entries()) {
+        const result = approve(pending, slots, role, role + "-id");
+        if (typeof result === "string") throw new Error(result);
+        const final = index === 2;
+        expect(result.allApproved).toBe(final);
+        expect(result.newStatus).toBe(final ? "approved" : pending);
+        slots = result.updatedApprovers;
+        expect(slots.filter(a => a.approved).map(a => a.approver))
+            .toEqual(high.slice(0, index + 1).map(r => r + "-id"));
+    }
 });
 
 test("rejects repeat approvals, unmatched slots and noncanonical stages", () => {

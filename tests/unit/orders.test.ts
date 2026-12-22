@@ -11,7 +11,7 @@ test("item totals multiply quantities without rounding each purchase", () => {
     expect(getCost([])).toBe(0);
     expect(getCost([item, second])).toBeCloseTo(2.8);
     expect(getCost([second])).toBe(0.1 * 3);
-    expect(getCost([{ ...item, ItemCost: 1.234 }])).toBeCloseTo(2.468);
+    expect(getCost([{ ...item, ItemCost: 1.234 }])).toBe(2.468);
 });
 
 test("partial ordering charges all lines and one fee without mutating the original", () => {
@@ -48,7 +48,19 @@ test.each([0, -1, Infinity, NaN])("invalid cost %s", cost => {
 });
 
 test.each([0, -2, 1.5, NaN])("invalid quantity %s", qty => {
-    expect(validateItem("  ", 1, qty, "bad")).toEqual({
+    expect(validateItem("Bolt", 1, qty, item.ItemLink)).toEqual({ quantity: "Quantity is invalid" });
+});
+
+test("a blank item name fails independently", () => {
+    expect(validateItem("  ", 1, 1, item.ItemLink)).toEqual({ name: "Item name is invalid" });
+});
+
+test("an invalid link fails independently", () => {
+    expect(validateItem("Bolt", 1, 1, "bad")).toEqual({ link: "Link is invalid" });
+});
+
+test("validation reports all invalid fields together", () => {
+    expect(validateItem("  ", 1, 0, "bad")).toEqual({
         quantity: "Quantity is invalid", name: "Item name is invalid", link: "Link is invalid",
     });
 });

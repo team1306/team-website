@@ -50,6 +50,12 @@ const order = {
 };
 const tuesday = new Date("2026-01-06T18:00Z");
 
+function expectOrderingLabel(blocks: ReturnType<typeof formatSlackBlocks>, label: string) {
+    expect(blocks).toContainEqual(expect.objectContaining({
+        fields: expect.arrayContaining([expect.objectContaining({ text: "*Ordering*\n" + label })]),
+    }));
+}
+
 test.each([
     ["approved", "Other", "", "Can Be Ordered 01/08/26"],
     ["approved", "Amazon", "", "Ready to Order"],
@@ -58,15 +64,16 @@ test.each([
     ["other", "Other", "", "Unknown"],
 ])("ordering label for %s %s %s", (status, vendor, expidited, expected) => {
     const blocks = formatSlackBlocks({ ...order, status, vendor, expidited }, tuesday);
-    expect(blocks.at(-2)).toMatchObject({ fields: [expect.anything(), { text: "*Ordering*\n" + expected }] });
+    expectOrderingLabel(blocks, expected);
 });
 
 test("ordering day and item buttons", () => {
     const items = [item, { ...item, ItemLink: "bad" }, { ...item, ItemLink: "" }];
     const blocks = formatSlackBlocks({ ...order, items }, new Date("2026-01-08T18:00Z"));
-    expect(blocks.at(-2)).toMatchObject({ fields: [expect.anything(), { text: "*Ordering*\nReady to Order" }] });
-    expect(blocks[3]).toMatchObject({ accessory: { url: item.ItemLink, action_id: "open_item_1" } });
-    for (const block of blocks.slice(4, 6)) expect(block).not.toHaveProperty("accessory");
+    expectOrderingLabel(blocks, "Ready to Order");
+    expect(blocks.filter(block => "accessory" in block)).toMatchObject([
+        { accessory: { url: item.ItemLink, action_id: "open_item_1" } },
+    ]);
 });
 
 test.each([[38, ""], [39, "+1 more item not shown"], [40, "+2 more items not shown"]] as const)(
