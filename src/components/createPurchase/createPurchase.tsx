@@ -229,6 +229,8 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
         return found;
     }
 
+    const errorMessages = Object.values(errors).filter(Boolean);
+
     async function submitPurchase() {
         if (submitting) return;
 
@@ -332,7 +334,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
                                         <Field className="w-full min-w-0">
                                             <FieldLabel className="mt-2">Catagory:<span className="text-destructive">*</span></FieldLabel>
                                             <Select value={catagory} onValueChange={(value) => handleCategoryChange(String(value))}>
-                                                <SelectTrigger className={`cursor-pointer w-full ${errors.category ? "border-2 border-red-600" : ""}`}>
+                                                <SelectTrigger aria-invalid={Boolean(errors.category)} className={`cursor-pointer w-full ${errors.category ? "border-2 border-red-600" : ""}`}>
                                                     <SelectValue className="text-zinc-100" placeholder="Select a category" />
                                                 </SelectTrigger>
                                                 <SelectContent>
@@ -345,7 +347,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
                                         <Field className="mt-2 min-w-0">
                                             <FieldLabel>Supplier: <span className="text-destructive">*</span></FieldLabel>
                                             <Select value={supplierPicker} onValueChange={(value) => handleSupplierChange(String(value))}>
-                                                <SelectTrigger className={`cursor-pointer w-full ${errors.supplier ? "border-2 border-red-600" : ""}`}>
+                                                <SelectTrigger aria-invalid={Boolean(errors.supplier)} className={`cursor-pointer w-full ${errors.supplier ? "border-2 border-red-600" : ""}`}>
                                                     <SelectValue className="text-zinc-100" placeholder="Select a supplier" />
                                                 </SelectTrigger>
                                                 <SelectContent>
@@ -392,6 +394,9 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
                                 </div>
                             </Card>
                             <Card className="w-full gap-0 bg-mist-600 text-zinc-100 p-2 flex-none">
+                                {errorMessages.length > 0 && (
+                                    <p role="alert" className="mb-1 text-sm text-destructive">{errorMessages.join(". ")}</p>
+                                )}
                                 <h2>Order Total:</h2>
                                 <div className="flex">
                                     <h1 style={{ color: budgetTextColor }} className="text-2xl font-bold">${orderTotal.toFixed(2)}</h1>
