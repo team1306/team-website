@@ -8,6 +8,7 @@ interface ItemData {
   ItemCost: number;
   ItemQuantity: number;
   ItemLink: string;
+  comments?: string;
 }
 
 interface Approver {
@@ -23,6 +24,7 @@ interface PurchaseData {
   title: string;
   cost: number;
   requestor: string;
+  requestorId: string;
   catagory: string;
   requestedDate: string;
   status: string;
@@ -43,6 +45,7 @@ function parsePurchases(
     id: row.purchaseID,
     title: row.requestName,
     cost: row.cost,
+    requestorId: row.requestor,
     requestor: userNames.get(String(row.requestor).trim()) ?? row.requestor,
     catagory: row.catagory,
     expidited: row.expidited,
@@ -54,6 +57,7 @@ function parsePurchases(
       ItemCost: item.ItemCost,
       ItemQuantity: item.ItemQuantity,
       ItemLink: item.ItemLink,
+      ...(typeof item.comments === "string" && { comments: item.comments }),
     })),
     vendor: row.vendor,
     reason: row.reason ?? "",

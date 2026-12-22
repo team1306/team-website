@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
-import { approve, createApprovers, resetApprovers, withdraw } from "@/lib/approvals";
+import { approve, createApprovers, withdraw } from "@/lib/approvals";
 import { getCost } from "@/lib/orderItems";
+import { canApproveRole } from "@/lib/orderPolicy";
 import { item } from "./item";
 
 const low = ["studentLead", "mentor"];
@@ -12,9 +13,6 @@ test.each([
     expect(createApprovers(cost, "u", null)).toEqual(roles.map(requiredRole => ({
         requiredRole, approved: false, approver: "",
     })));
-    expect(resetApprovers([{ ...item, ItemQuantity: 1, ItemCost: cost }])).toEqual(
-        roles.map(requiredRole => ({ requiredRole, approved: false, approverName: "", approverPicture: "" })),
-    );
 });
 
 test.each([[153.61, low], [153.62, high]] as const)(
@@ -24,14 +22,14 @@ test.each([[153.61, low], [153.62, high]] as const)(
             { ...item, id: "2", ItemCost: price, ItemQuantity: 1 },
         ];
         expect(createApprovers(getCost(items), "u", null).map(a => a.requiredRole)).toEqual(roles);
-        expect(resetApprovers(items).map(a => a.requiredRole)).toEqual(roles);
+        expect(canApproveRole("president", "studentLead", getCost(items))).toBe(roles === low);
     },
 );
 
 test("increasing the quantity across the threshold resets every approval", () => {
     const part = { ...item, ItemCost: 125 };
-    expect(resetApprovers([part]).map(a => a.requiredRole)).toEqual(low);
-    const edited = resetApprovers([{ ...part, ItemQuantity: 3 }]);
+    expect(createApprovers(getCost([part]), "u", null).map(a => a.requiredRole)).toEqual(low);
+    const edited = createApprovers(getCost([{ ...part, ItemQuantity: 3 }]), "u", null);
     expect(edited.map(a => a.requiredRole)).toEqual(high);
     expect(edited.every(a => !a.approved)).toBe(true);
 });

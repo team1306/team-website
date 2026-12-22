@@ -58,6 +58,7 @@ export async function POST(request: Request) {
             status: newStatus,
         })
         .eq("purchaseID", itemID)
+        .eq("status", purchase.status)
         .select();
 
     if (updateError) {

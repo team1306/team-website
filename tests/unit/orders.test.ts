@@ -44,11 +44,11 @@ test.each(["", "bad", "ftp://example.org", "https://localhost", "http://.host", 
 );
 
 test.each([0, -1, Infinity, NaN])("invalid cost %s", cost => {
-    expect(validateItem("Bolt", cost, 1, item.ItemLink)).toEqual({ cost: "Cost is invalid" });
+    expect(validateItem("Bolt", cost, 1, item.ItemLink)).toEqual({ cost: "Enter a positive cost" });
 });
 
-test.each([0, -2, 1.5, NaN])("invalid quantity %s", qty => {
-    expect(validateItem("Bolt", 1, qty, item.ItemLink)).toEqual({ quantity: "Quantity is invalid" });
+test.each([0, -2, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN])("invalid quantity %s", qty => {
+    expect(validateItem("Bolt", 1, qty, item.ItemLink)).toEqual({ quantity: "Enter a positive whole number" });
 });
 
 test("a blank item name fails independently", () => {
@@ -61,7 +61,7 @@ test("an invalid link fails independently", () => {
 
 test("validation reports all invalid fields together", () => {
     expect(validateItem("  ", 1, 0, "bad")).toEqual({
-        quantity: "Quantity is invalid", name: "Item name is invalid", link: "Link is invalid",
+        quantity: "Enter a positive whole number", name: "Item name is invalid", link: "Link is invalid",
     });
 });
 

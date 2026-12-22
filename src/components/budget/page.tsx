@@ -10,6 +10,12 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@base-ui/react";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { StickyNotePlus, EllipsisVertical } from "lucide-react";
 import {
     Select,
@@ -119,13 +125,10 @@ export default function Budget({ currentUser, categories, fetchCategories }: Bud
                 </div>
             </Card>
             <Card className="p-2 bg-mist-700 m-3">
-                <div className="flex">
+                <div className="@container flex items-center gap-2">
                     <CardDescription className="text-mist-200 text-2xl font-bold mb-0">Budget Categories:</CardDescription>
                     {canManage && (
-                        <div className="ml-auto flex gap-2">
-                            <ExportPurchases />
-                            <NewCatagory currentUser={currentUser} onCreate={fetchCategories} />
-                        </div>
+                        <BudgetActions currentUser={currentUser} onCreate={fetchCategories} />
                     )}
                 </div>
                 <Card className="bg-mist-600 p-2 gap-2">
@@ -151,7 +154,7 @@ export default function Budget({ currentUser, categories, fetchCategories }: Bud
     )
 }
 
-function NewCatagory({ currentUser, onCreate }: { currentUser: UserData | null; onCreate: () => void }) {
+function BudgetActions({ currentUser, onCreate }: { currentUser: UserData | null; onCreate: () => void }) {
     const [open, setOpen] = useState(false);
 
     const [name, setName] = useState("");
@@ -220,9 +223,33 @@ function NewCatagory({ currentUser, onCreate }: { currentUser: UserData | null; 
         }
     }
 
+    function openCategoryDrawer() {
+        setFieldErrors({});
+        setError("");
+        setOpen(true);
+    }
+
     return (
-        <div>
-            <Button onClick={() => { setFieldErrors({}); setError(""); setOpen(true); }} className="cursor-pointer text-base w-fit p-3"><StickyNotePlus className="mr-1" />New Category</Button>
+        <div className="ml-auto shrink-0">
+            <div className="hidden gap-2 @2xl:flex">
+                <ExportPurchases />
+                <Button onClick={openCategoryDrawer} className="cursor-pointer text-base w-fit p-3">
+                    <StickyNotePlus className="mr-1" />New Category
+                </Button>
+            </div>
+            <DropdownMenu>
+                <DropdownMenuTrigger render={
+                    <Button variant="outline" size="icon" className="@2xl:hidden" aria-label="Budget actions" title="Budget actions">
+                        <EllipsisVertical aria-hidden="true" />
+                    </Button>
+                } />
+                <DropdownMenuContent align="end" className="w-max max-w-(--available-width)">
+                    <ExportPurchases asMenuItem />
+                    <DropdownMenuItem className="min-h-11 text-sm" onClick={openCategoryDrawer}>
+                        <StickyNotePlus />New Category
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
             <Drawer open={open} onOpenChange={setOpen} swipeDirection="right" modal={false}>
                 <DrawerContent className="bg-mist-600 border-0 text-zinc-100 rounded-tr-none rounded-br-none m-0 w-full sm:w-2/3 md:w-1/3">
                     <div className="bg-mist-700 w-full p-2">

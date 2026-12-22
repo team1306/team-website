@@ -22,12 +22,12 @@ export function validateItem(name: string, cost: number, quantity: number, link:
         errors.name = "Item name is invalid";
     }
 
-    if (!Number.isInteger(quantity) || quantity <= 0) {
-        errors.quantity = "Quantity is invalid";
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+        errors.quantity = "Enter a positive whole number";
     }
 
     if (!Number.isFinite(cost) || cost <= 0) {
-        errors.cost = "Cost is invalid";
+        errors.cost = "Enter a positive cost";
     }
 
     if (!isValidLink(link)) {

@@ -99,6 +99,10 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: `Orders not found: ${missing.join(', ')}` }, { status: 404 });
     }
 
+    if (existingOrders?.some((order) => order.status?.toLowerCase() !== 'approved')) {
+        return NextResponse.json({ error: 'Orders must still be approved to record a purchase' }, { status: 409 });
+    }
+
     let purchaserMention = "Someone";
     try {
         const { data: authData } = await supabase.auth.getUser();
@@ -122,6 +126,7 @@ export async function POST(request: NextRequest) {
     const errors: { id: string; error: string }[] = [];
     const touchedCategories: (string | null)[] = [];
     const newlyPurchased: { threadTs: string | null; orderName: string; orderNumber?: string }[] = [];
+    let hasDatabaseError = false;
 
     for (const update of updates) {
         const existing = existingById.get(update.id)!;
@@ -136,20 +141,28 @@ export async function POST(request: NextRequest) {
             updateObj.vendorOrderNumber = update.orderNumber;
         }
 
-        const { error } = await supabase
+        const { data: updated, error } = await supabase
             .from('purchases')
             .update(updateObj)
-            .eq('purchaseID', update.id);
+            .eq('purchaseID', update.id)
+            .eq('status', existing.status)
+            .select('purchaseID')
+            .maybeSingle();
 
         if (error) {
+            hasDatabaseError = true;
             errors.push({ id: update.id, error: error.code === '42501' ? 'Auth Error - Acess Denied' : error.message });
+            continue;
+        }
+        if (!updated) {
+            errors.push({ id: update.id, error: 'Order is no longer available to purchase. Refresh and try again.' });
             continue;
         }
 
         touchedCategories.push(existing.catagory ?? null);
         results.push({ id: update.id, status: allOrdered ? 'purchased' : existing.status });
 
-        if (allOrdered && existing.status !== 'purchased') {
+        if (allOrdered) {
             newlyPurchased.push({
                 threadTs: (existing as any)["slack-thread-id"] ?? null,
                 orderName: existing.requestName ?? "order",
@@ -168,13 +181,15 @@ export async function POST(request: NextRequest) {
     }
 
     const budgetWarning = await recalculateCategorySpent(touchedCategories);
+    const failed = errors.length > 0 && results.length === 0;
 
     return NextResponse.json(
         {
             updated: results,
             ...(errors.length > 0 ? { errors } : {}),
+            ...(failed ? { error: errors[0].error } : {}),
             ...(budgetWarning ? { budgetWarning } : {}),
         },
-        { status: errors.length > 0 && results.length === 0 ? 500 : 200 }
+        { status: failed ? (hasDatabaseError ? 500 : 409) : 200 }
     );
 }

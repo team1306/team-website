@@ -1,4 +1,3 @@
-import { getCost, type ItemData } from "./orderItems";
 import { requiresTierTwoApproval } from "./orderPolicy";
 
 export interface Approver {
@@ -25,22 +24,6 @@ export function createApprovers(totalCost: number, requestorId: string, requesto
     const approved = requiredRole === approvalRole;
     return { approved, approver: approved ? requestorId : "", requiredRole };
   });
-}
-
-export function resetApprovers(items: ItemData[]) {
-  if (requiresTierTwoApproval(getCost(items))) {
-    return ([
-      { approverName: "", approverPicture: "", requiredRole: "studentLead", approved: false },
-      { approverName: "", approverPicture: "", requiredRole: "mentorLead", approved: false },
-      { approverName: "", approverPicture: "", requiredRole: "president", approved: false },
-    ]);
-  }
-  else {
-    return ([
-      { approverName: "", approverPicture: "", requiredRole: "studentLead", approved: false },
-      { approverName: "", approverPicture: "", requiredRole: "mentor", approved: false },
-    ]);
-  }
 }
 
 export function approve(status: string, approvers: Approver[], approvalRole: string, approverUserId: string) {
