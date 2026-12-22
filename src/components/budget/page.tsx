@@ -9,6 +9,12 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@base-ui/react";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { StickyNotePlus, EllipsisVertical } from "lucide-react";
 import {
     Select,
@@ -116,8 +122,8 @@ export default function Budget({ currentUser, categories, fetchCategories }: Bud
         const percent = totalBudget > 0 ? Math.min((totalSpent / totalBudget) * 100, 100) : 0;
         const remaining = 100 - percent;
         const hue = budgetHue();
-        const filledColor = `hsl(${hue}, 70%, 40%)`;
-        const unfilledColor = `hsl(${hue}, 70%, 20%)`;
+        const filledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 32%, var(--card))`;
+        const unfilledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 10%, var(--muted))`;
         return {
             background: `linear-gradient(to right, ${filledColor} ${remaining}%, ${unfilledColor} ${remaining}%)`,
         };
@@ -132,13 +138,10 @@ export default function Budget({ currentUser, categories, fetchCategories }: Bud
                 </div>
             </Card>
             <Card className="p-2 bg-mist-700 m-3">
-                <div className="flex">
+                <div className="@container flex items-center gap-2">
                     <CardDescription className="text-mist-200 text-2xl font-bold mb-0">Budget Categories:</CardDescription>
                     {canManage && (
-                        <div className="ml-auto flex gap-2">
-                            <ExportPurchases />
-                            <NewCatagory currentUser={currentUser} onCreate={fetchCategories} />
-                        </div>
+                        <BudgetActions currentUser={currentUser} onCreate={fetchCategories} />
                     )}
                 </div>
                 <Card className="bg-mist-600 p-2 gap-2">
@@ -164,7 +167,7 @@ export default function Budget({ currentUser, categories, fetchCategories }: Bud
     )
 }
 
-function NewCatagory({ currentUser, onCreate }: { currentUser: UserData | null; onCreate: () => void }) {
+function BudgetActions({ currentUser, onCreate }: { currentUser: UserData | null; onCreate: () => void }) {
     const [open, setOpen] = useState(false);
 
     const [name, setName] = useState("");
@@ -233,11 +236,35 @@ function NewCatagory({ currentUser, onCreate }: { currentUser: UserData | null; 
         }
     }
 
+    function openCategoryDrawer() {
+        setFieldErrors({});
+        setError("");
+        setOpen(true);
+    }
+
     return (
-        <div>
-            <Button onClick={() => { setFieldErrors({}); setError(""); setOpen(true); }} className="cursor-pointer text-base w-fit p-3"><StickyNotePlus className="mr-1" />New Category</Button>
+        <div className="ml-auto shrink-0">
+            <div className="hidden gap-2 @2xl:flex">
+                <ExportPurchases />
+                <Button onClick={openCategoryDrawer} className="cursor-pointer text-base w-fit p-3">
+                    <StickyNotePlus className="mr-1" />New Category
+                </Button>
+            </div>
+            <DropdownMenu>
+                <DropdownMenuTrigger render={
+                    <Button variant="outline" size="icon" className="@2xl:hidden" aria-label="Budget actions" title="Budget actions">
+                        <EllipsisVertical aria-hidden="true" />
+                    </Button>
+                } />
+                <DropdownMenuContent align="end" className="w-max max-w-(--available-width)">
+                    <ExportPurchases asMenuItem />
+                    <DropdownMenuItem className="min-h-11 text-sm" onClick={openCategoryDrawer}>
+                        <StickyNotePlus />New Category
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
             <Drawer open={open} onOpenChange={setOpen} swipeDirection="right" modal={false}>
-                <DrawerContent className="bg-mist-600 border-0 text-zinc-100 rounded-tr-none rounded-br-none m-0 w-1/3">
+                <DrawerContent className="bg-mist-600 border-0 text-zinc-100 rounded-tr-none rounded-br-none m-0 w-full sm:w-2/3 md:w-1/3">
                     <div className="bg-mist-700 w-full p-2">
                         <DrawerTitle className="text-zinc-100 text-xl font-jetbrains font-bold">New Budget Category</DrawerTitle>
                     </div>
@@ -315,8 +342,8 @@ function BudgetCategory({ categoryID, categoryName, categoryPhase, categoryBudge
         const percent = categoryBudget > 0 ? Math.min((categorySpent / categoryBudget) * 100, 100) : 0;
         const remaining = 100 - percent;
         const hue = budgetHue();
-        const filledColor = `hsl(${hue}, 70%, 40%)`;
-        const unfilledColor = `hsl(${hue}, 70%, 20%)`;
+        const filledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 32%, var(--card))`;
+        const unfilledColor = `color-mix(in srgb, hsl(${hue}, 75%, 45%) 10%, var(--muted))`;
         return {
             background: `linear-gradient(to right, ${filledColor} ${remaining}%, ${unfilledColor} ${remaining}%)`,
         };
@@ -396,19 +423,19 @@ function BudgetCategory({ categoryID, categoryName, categoryPhase, categoryBudge
 
     return (
         <Card className={genCardCSS()}>
-            <div className="flex items-center">
-                <div className="gap-0">
+            <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
+                <div className="min-w-0 gap-0">
                     <CardTitle className="text-zinc-100 text-xl m-0 font-bold">{categoryName}</CardTitle>
                 </div>
-                <div className="ml-4 p-2 rounded-md" style={budgetFill()}>
-                    <h1 className="text-lg font-bold text-zinc-100">{formatMoney(categorySpent)}<span className="mx-2">/</span>{formatMoney(categoryBudget)}</h1>
+                <div className="p-2 rounded-md sm:ml-1" style={budgetFill()}>
+                    <h1 className="text-sm font-bold text-zinc-100 sm:text-lg">{formatMoney(categorySpent)}<span className="mx-1 sm:mx-2">/</span>{formatMoney(categoryBudget)}</h1>
                 </div>
                 {canManageBudget(currentUser) && (
-                    <EllipsisVertical onClick={() => { resetFields(); setOpen(true); }} className="text-zinc-100 ml-auto size-5 self-start hover:text-zinc-200 cursor-pointer" />
+                    <Button variant="ghost" size="icon" aria-label={`Edit ${categoryName}`} onClick={() => { resetFields(); setOpen(true); }} className="ml-auto self-start"><EllipsisVertical aria-hidden="true" /></Button>
                 )}
             </div>
             <Drawer open={open} onOpenChange={(next) => { if (!next) resetFields(); setOpen(next); }} swipeDirection="right" modal={false}>
-                <DrawerContent className="bg-mist-600 border-0 text-zinc-100 rounded-tr-none rounded-br-none m-0 w-1/3">
+                <DrawerContent className="bg-mist-600 border-0 text-zinc-100 rounded-tr-none rounded-br-none m-0 w-full sm:w-2/3 md:w-1/3">
                     <div className="bg-mist-700 w-full p-2">
                         <DrawerTitle className="text-zinc-100 text-xl font-jetbrains font-bold">Edit Category</DrawerTitle>
                     </div>

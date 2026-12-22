@@ -2,12 +2,16 @@
 
 import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
+import { FileDown } from "lucide-react";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
 import { Button } from "./ui/button";
 import { toast } from "./ui/toast";
 
 export function ExportPurchases({
+  asMenuItem = false,
   endpoint = "/api/order/export",
 }: {
+  asMenuItem?: boolean;
   endpoint?: string;
 }) {
   const [loading, setLoading] = useState(false);
@@ -52,6 +56,14 @@ export function ExportPurchases({
 
     }
   };
+
+  if (asMenuItem) {
+    return (
+      <DropdownMenuItem className="min-h-11 text-sm" onClick={handleExport}>
+        <FileDown />Generate Spending Report
+      </DropdownMenuItem>
+    );
+  }
 
   return (
     <div>
