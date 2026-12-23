@@ -593,7 +593,7 @@ export default function Purchase({ id, itemName, cost, requestor, requestorId, c
                 </div>
                 <Drawer open={open} onOpenChange={handleDrawerOpenChange} swipeDirection={isMobile ? "down" : "right"} modal={false}>
                     <DrawerContent className="purchase-detail-drawer [--drawer-inset:0px] rounded-tl-md rounded-tr-none border-0 w-full md:w-1/3 bg-mist-600 h-[90vh] md:h-full flex flex-col overflow-hidden">
-                        <Card className="purchase-detail-header p-0 pb-2 mb-2 bg-mist-800 rounded-t-sm rounded-bl-sm rounded-b-none rounded-tr-none gap-0 shrink-0">
+                        <Card className="purchase-detail-header p-0 bg-mist-800 rounded-t-sm rounded-bl-sm rounded-b-none rounded-tr-none gap-0 shrink-0">
                             {(editMode) && (
                                 <div className="bg-amber-600 flex">
                                     <h1 className="text-zinc-100 text-lg ml-2 mt-1">Edit Mode</h1>
@@ -731,7 +731,7 @@ export default function Purchase({ id, itemName, cost, requestor, requestorId, c
                             )}
                         </Card>
                         {(editMode) && (
-                            <Card className="bg-mist-800 mt-2 m-1 m-1 p-2 rounded-2xl gap-0 shrink-0">
+                            <Card className="bg-mist-800 mt-2 mx-2.5 p-2 rounded-xl gap-0 shrink-0">
                                 <CardTitle className="text-lg ml-2 text-zinc-100 font-bold">Edit Request Info</CardTitle>
                                 <div className="flex">
                                     <div className="pl-2 pr-2 flex-1 mt-1">
@@ -763,107 +763,109 @@ export default function Purchase({ id, itemName, cost, requestor, requestorId, c
                                 </div>
                             </Card>
                         )}
-                        <ScrollArea className="w-full rounded-md pr-3 flex-1 min-h-0">
-                            {(status == 'needsAproval' || status == 'approved') && (
-                                <Card className="bg-mist-800 mt-2 m-1 m-1 p-0 rounded-xl gap-0">
-                                    {(status == 'approved' && expidited != "approved") && (
-                                        <h1 className="text-emerald-500 text-xl font-bold p-1 pl-3">{isAmazonVendor(vendor) ? "Can be Ordered Now" : `Will be Ordered: ${getNextPurchaseDate()}`}</h1>
-                                    )}
-                                    {(status == 'needsAproval' && expidited != "approved") && (
-                                        <h1 className="text-yellow-600 text-xl font-bold p-1 pl-3">{isAmazonVendor(vendor) ? "Can be Ordered Once Approved" : `Can be Ordered: ${getNextPurchaseDate()}`}</h1>
-                                    )}
-                                    {(expidited == "approved" && status == "needsAproval") && (
-                                        <h1 className="text-yellow-600 text-xl font-bold p-1 pl-3">Expidited: Needs Approval(s)</h1>
-                                    )}
-                                    {(expidited == "approved" && status == "approved") && (
-                                        <h1 className="text-emerald-500 text-xl font-bold p-1 pl-3">Expidited: Can be Ordered Now</h1>
-                                    )}
-                                </Card>
-                            )}
-                            <Card className="bg-mist-800 mt-2 m-1 m-1 p-0 rounded-xl gap-0">
-                                <div className="flex items-center p-2 pb-0">
-                                    <CardTitle className="text-lg ml-2 text-zinc-100 font-bold">{editMode ? "Edit Items" : "Items"}</CardTitle>
-                                    {editMode && (
-                                        <Button type="button" disabled={editLocked} className="cursor-pointer ml-auto mr-2 bg-emerald-500 text-sm hover:bg-emerald-600" onClick={addItem}><Plus />Add</Button>
-                                    )}
-                                </div>
-                                {editMode ? (
-                                    <fieldset disabled={editLocked} className="min-w-0">
-                                        {itemList}
-                                    </fieldset>
-                                ) : needsScroll ? (
-                                    <ScrollArea style={{ height: `${MAX_VISIBLE_ITEMS * ITEM_HEIGHT}px` }} className="w-full rounded-md pr-3">
-                                        {itemList}
-                                    </ScrollArea>
-                                ) : (
-                                    itemList
+                        <ScrollArea className="w-full rounded-md px-2.5 mt-2 flex-1 min-h-0">
+                            <div className="flex flex-col gap-2 pb-2">
+                                {(status == 'needsAproval' || status == 'approved') && (
+                                    <Card className="bg-mist-800 p-0 rounded-xl gap-0 shrink-0">
+                                        {(status == 'approved' && expidited != "approved") && (
+                                            <h1 className="text-emerald-500 text-xl font-bold p-1 pl-3">{isAmazonVendor(vendor) ? "Can be Ordered Now" : `Will be Ordered: ${getNextPurchaseDate()}`}</h1>
+                                        )}
+                                        {(status == 'needsAproval' && expidited != "approved") && (
+                                            <h1 className="text-yellow-600 text-xl font-bold p-1 pl-3">{isAmazonVendor(vendor) ? "Can be Ordered Once Approved" : `Can be Ordered: ${getNextPurchaseDate()}`}</h1>
+                                        )}
+                                        {(expidited == "approved" && status == "needsAproval") && (
+                                            <h1 className="text-yellow-600 text-xl font-bold p-1 pl-3">Expidited: Needs Approval(s)</h1>
+                                        )}
+                                        {(expidited == "approved" && status == "approved") && (
+                                            <h1 className="text-emerald-500 text-xl font-bold p-1 pl-3">Expidited: Can be Ordered Now</h1>
+                                        )}
+                                    </Card>
                                 )}
-                                {(editMode) && (
-                                    <div className="p-2 bg-mist-700 m-2 rounded-md mt-3">
-                                        <Progress
-                                            className=""
-                                            max={categoryMax}
-                                            value={calculatePrice()}
-                                        >
-                                            <div className="flex w-full">
-                                                <ProgressLabel className="text-zinc-100 text-sm mr-auto">Remaining Budget</ProgressLabel>
-                                                {(calcPercent() > 10) && (
-                                                    <h1 className="ml-auto text-green-500 text-sm">{calcPercent()}% Remains</h1>
-                                                )}
-                                                {(calcPercent() < 10 && !(calcPercent() < 0)) && (
-                                                    <h1 className="ml-auto text-orange-500 text-sm">{calcPercent()}% Remains</h1>
-                                                )}
-                                                {(calcPercent() < 0) && (
-                                                    <h1 className="ml-auto text-red-500 text-sm">{calcPercent()}% Remains</h1>
-                                                )}
+                                <Card className="bg-mist-800 p-0 rounded-xl gap-0 shrink-0">
+                                    <div className="flex items-center p-2 pb-0">
+                                        <CardTitle className="text-lg ml-2 text-zinc-100 font-bold">{editMode ? "Edit Items" : "Items"}</CardTitle>
+                                        {editMode && (
+                                            <Button type="button" disabled={editLocked} className="cursor-pointer ml-auto mr-2 bg-emerald-500 text-sm hover:bg-emerald-600" onClick={addItem}><Plus />Add</Button>
+                                        )}
+                                    </div>
+                                    {editMode ? (
+                                        <fieldset disabled={editLocked} className="min-w-0">
+                                            {itemList}
+                                        </fieldset>
+                                    ) : needsScroll ? (
+                                        <ScrollArea style={{ height: `${MAX_VISIBLE_ITEMS * ITEM_HEIGHT}px` }} className="w-full rounded-md pr-1">
+                                            {itemList}
+                                        </ScrollArea>
+                                    ) : (
+                                        itemList
+                                    )}
+                                    {(editMode) && (
+                                        <div className="p-2 bg-mist-700 m-2 rounded-md mt-3">
+                                            <Progress
+                                                className=""
+                                                max={categoryMax}
+                                                value={calculatePrice()}
+                                            >
+                                                <div className="flex w-full">
+                                                    <ProgressLabel className="text-zinc-100 text-sm mr-auto">Remaining Budget</ProgressLabel>
+                                                    {(calcPercent() > 10) && (
+                                                        <h1 className="ml-auto text-green-500 text-sm">{calcPercent()}% Remains</h1>
+                                                    )}
+                                                    {(calcPercent() < 10 && !(calcPercent() < 0)) && (
+                                                        <h1 className="ml-auto text-orange-500 text-sm">{calcPercent()}% Remains</h1>
+                                                    )}
+                                                    {(calcPercent() < 0) && (
+                                                        <h1 className="ml-auto text-red-500 text-sm">{calcPercent()}% Remains</h1>
+                                                    )}
+                                                </div>
+                                            </Progress>
+                                        </div>
+                                    )}
+                                    <div className="flex p-2">
+                                        <h1 className={`text-2xl font-bold ${priceColor}`}>{displayPrice()}</h1>
+                                        <div className="ml-auto">
+                                        </div>
+                                    </div>
+                                </Card>
+                                {(!editMode) && (
+                                    <Card className="bg-mist-800 p-0 rounded-xl gap-0 shrink-0">
+                                        <CardTitle className="text-lg ml-3 text-zinc-100 font-bold mt-3">Approvers</CardTitle>
+                                        {hasOtherApprovedVendorOrders && (
+                                            <div className="p-2 pt-1 pb-0">
+                                                <Card className="w-full bg-amber-700 p-1">
+                                                    <h1 className="font-bold text-zinc-100">This vendor has other approved orders</h1>
+                                                </Card>
                                             </div>
-                                        </Progress>
-                                    </div>
+                                        )}
+                                        <div className="p-2">
+                                            {purchaseApprovers()}
+                                            <div className="grid gap-2">
+                                                {nextApproval && (
+                                                    <Button
+                                                        onClick={approveNextRole}
+                                                        disabled={approvalActionPending || status !== "needsAproval"}
+                                                        className="cursor-pointer text-base w-full bg-green-900 text-zinc-100 hover:bg-green-950 p-3"
+                                                    >
+                                                        {approving ? "Approving…" : "Approve"}
+                                                    </Button>
+                                                )}
+                                                {withdrawableApprovals.map(({ requiredRole }) => (
+                                                    <Button
+                                                        key={requiredRole}
+                                                        onClick={() => withdrawApproval(requiredRole)}
+                                                        disabled={approvalActionPending}
+                                                        className="cursor-pointer text-base w-full bg-red-700 text-zinc-100 hover:bg-red-800 p-3"
+                                                    >
+                                                        {withdrawingRole === requiredRole ? "Withdrawing…" : "Withdraw"}
+                                                        {withdrawableApprovals.length > 1 && ` (${approvalRoleLabel(requiredRole) ?? requiredRole})`}
+                                                    </Button>
+                                                ))}
+                                            </div>
+                                            {approvalActionError && <p role="alert" className="mt-2 text-sm text-red-400">{approvalActionError}</p>}
+                                        </div>
+                                    </Card>
                                 )}
-                                <div className="flex p-2">
-                                    <h1 className={`text-2xl font-bold ${priceColor}`}>{displayPrice()}</h1>
-                                    <div className="ml-auto">
-                                    </div>
-                                </div>
-                            </Card>
-                            {(!editMode) && (
-                                <Card className="bg-mist-800 mt-2 m-1 p-0 rounded-xl gap-0">
-                                    <CardTitle className="text-lg ml-3 text-zinc-100 font-bold mt-3">Approvers</CardTitle>
-                                    {hasOtherApprovedVendorOrders && (
-                                        <div className="p-2 pt-1 pb-0">
-                                            <Card className="w-full bg-amber-700 p-1">
-                                                <h1 className="font-bold text-zinc-100">This vendor has other approved orders</h1>
-                                            </Card>
-                                        </div>
-                                    )}
-                                    <div className="p-2">
-                                        {purchaseApprovers()}
-                                        <div className="grid gap-2">
-                                            {nextApproval && (
-                                                <Button
-                                                    onClick={approveNextRole}
-                                                    disabled={approvalActionPending || status !== "needsAproval"}
-                                                    className="cursor-pointer text-base w-full bg-green-900 text-zinc-100 hover:bg-green-950 p-3"
-                                                >
-                                                    {approving ? "Approving…" : "Approve"}
-                                                </Button>
-                                            )}
-                                            {withdrawableApprovals.map(({ requiredRole }) => (
-                                                <Button
-                                                    key={requiredRole}
-                                                    onClick={() => withdrawApproval(requiredRole)}
-                                                    disabled={approvalActionPending}
-                                                    className="cursor-pointer text-base w-full bg-red-700 text-zinc-100 hover:bg-red-800 p-3"
-                                                >
-                                                    {withdrawingRole === requiredRole ? "Withdrawing…" : "Withdraw"}
-                                                    {withdrawableApprovals.length > 1 && ` (${approvalRoleLabel(requiredRole) ?? requiredRole})`}
-                                                </Button>
-                                            ))}
-                                        </div>
-                                        {approvalActionError && <p role="alert" className="mt-2 text-sm text-red-400">{approvalActionError}</p>}
-                                    </div>
-                                </Card>
-                            )}
+                            </div>
                         </ScrollArea>
                     </DrawerContent>
                 </Drawer>
