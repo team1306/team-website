@@ -731,7 +731,7 @@ export default function Purchase({ id, itemName, cost, requestor, requestorId, c
                             )}
                         </Card>
                         {(editMode) && (
-                            <Card className="bg-mist-800 mt-2 p-2 rounded-xl gap-0 shrink-0">
+                            <Card className="bg-mist-800 mt-2 mx-2.5 p-2 rounded-xl gap-0 shrink-0">
                                 <CardTitle className="text-lg ml-2 text-zinc-100 font-bold">Edit Request Info</CardTitle>
                                 <div className="flex">
                                     <div className="pl-2 pr-2 flex-1 mt-1">
