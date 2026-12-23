@@ -191,3 +191,33 @@ begin
     end if;
 end;
 $$;
+
+-- Preserve the existing API and export shapes without duplicating stored data.
+-- Run all underlying reads with the caller's permissions.
+create view public.order_records with (security_invoker = true) as
+select o."purchaseID", o."requestName", o.requestor, o.cost, o.vendor, o.reason,
+       o."createdAt", o."orderedAt", o."vendorOrderNumber", o.xmin::text as revision,
+       o.category as catagory, o."slackThreadID" as "slack-thread-id",
+       coalesce(o.expedited, 'NULL') as expidited,
+       case o.status when 'needsApproval' then 'needsAproval'
+                     when 'received' then 'recived' else o.status end as status,
+       coalesce((
+           select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+               'id', i."itemID", 'ItemName', i.name, 'ItemCost', i.cost,
+               'ItemQuantity', i.quantity, 'ItemLink', i.link, 'comments', i.comments
+           )) order by i."itemID")
+           from public.items i where i."orderID" = o."purchaseID"
+       ), '[]'::jsonb) as items,
+       coalesce((
+           select jsonb_agg(jsonb_build_object(
+               'requiredRole', a."requiredRole", 'approved', a.approver is not null,
+               'approver', coalesce(a.approver::text, '')
+           ) order by case a."requiredRole" when 'studentLead' then 1
+                         when 'mentor' then 2 when 'mentorLead' then 2
+                         when 'president' then 3 else 4 end)
+           from public.approvals a where a."orderID" = o."purchaseID"
+       ), '[]'::jsonb) as approvers
+from public.orders o;
+
+revoke all on public.order_records from public, anon, authenticated;
+grant select on public.order_records to authenticated, service_role;
