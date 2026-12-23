@@ -763,7 +763,7 @@ export default function Purchase({ id, itemName, cost, requestor, requestorId, c
                                 </div>
                             </Card>
                         )}
-                        <ScrollArea className="w-full rounded-md pr-2.5 mt-2 flex-1 min-h-0">
+                        <ScrollArea className="w-full rounded-md px-2.5 mt-2 flex-1 min-h-0">
                             <div className="flex flex-col gap-2 pb-2">
                                 {(status == 'needsAproval' || status == 'approved') && (
                                     <Card className="bg-mist-800 p-0 rounded-xl gap-0 shrink-0">
