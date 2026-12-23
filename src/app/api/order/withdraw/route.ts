@@ -1,7 +1,7 @@
+import { saveOrder } from "@/lib/orderStore";
 import { createClient } from '../../../../../utils/supabase/server'
 import { cookies } from 'next/headers'
 import { NextResponse } from "next/server";
-import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
 
 interface ItemData {
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     }
 
     const { data: purchase, error: fetchError } = await supabase
-        .from("purchases")
+        .from("order_records")
         .select("*")
         .eq("purchaseID", itemID)
         .maybeSingle();
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Approvals can't be withdrawn at this stage" }, { status: 409 });
     }
 
-    const approvers: any[] = Array.isArray(purchase.approvers) ? purchase.approvers : [];
+    const approvers: { approved: boolean; requiredRole: string; approver: string }[] = Array.isArray(purchase.approvers) ? purchase.approvers : [];
     const index = approvers.findIndex((a) => a.requiredRole === approvalRole);
 
     if (index === -1) {
@@ -72,26 +72,16 @@ export async function POST(request: Request) {
 
     const newStatus = purchase.status === "approved" ? "needsAproval" : purchase.status;
 
-    const { data: updated, error: updateError } = await supabase
-        .from("purchases")
-        .update({
-            approvers: updatedApprovers,
-            status: newStatus,
-        })
-        .eq("purchaseID", itemID)
-        .eq("status", purchase.status)
-        .select();
+    const { data: updated, error: updateError } = await saveOrder(purchase.purchaseID, purchase.revision, {
+        approvers: updatedApprovers,
+        status: newStatus,
+    });
 
     if (updateError) {
         return NextResponse.json({ error: updateError.message }, { status: 500 });
     }
-    if (!updated || updated.length === 0) {
+    if (!updated) {
         return NextResponse.json({ error: "Purchase changed, try again" }, { status: 409 });
-    }
-
-    const budgetError = await recalculateCategorySpent([purchase.catagory]);
-    if (budgetError) {
-        console.error('Failed to update budget spent:', budgetError);
     }
 
     const threadTs: string | null = purchase["slack-thread-id"] ?? null;
@@ -100,8 +90,8 @@ export async function POST(request: Request) {
         try {
             const { data: approverUser } = await supabase
                 .from('users')
-                .select('name, slack_userid')
-                .eq('user_id', authData.user.id)
+                .select('name, slack_userid:slackUserId')
+                .eq('uuid', authData.user.id)
                 .maybeSingle();
 
             const approverMention = approverUser?.slack_userid
@@ -110,8 +100,8 @@ export async function POST(request: Request) {
 
             const { data: requestorUser } = await supabase
                 .from('users')
-                .select('name, slack_userid')
-                .eq('user_id', purchase.requestor)
+                .select('name, slack_userid:slackUserId')
+                .eq('uuid', purchase.requestor)
                 .maybeSingle();
 
             const requesterMention = requestorUser?.slack_userid
@@ -126,7 +116,7 @@ export async function POST(request: Request) {
                 ? Number(purchase.cost)
                 : getCost(items);
 
-            const requestedDate = new Date(Number(itemID) * 1000).toLocaleDateString("en-US", {
+            const requestedDate = new Date(purchase.createdAt).toLocaleDateString("en-US", {
                 timeZone: "America/Chicago",
             });
 

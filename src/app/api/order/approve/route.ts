@@ -1,3 +1,4 @@
+import { saveOrder } from "@/lib/orderStore";
 import { getOrderActor } from "@/lib/orderActor";
 import { canApproveRole, isAmazonVendor } from "@/lib/orderPolicy";
 import { after, NextRequest, NextResponse } from "next/server";
@@ -108,8 +109,8 @@ export async function POST(request: NextRequest) {
     const approverUserId = actor.id;
 
     const { data: purchase, error: fetchError } = await supabase
-        .from("purchases")
-        .select('status, approvers, requestName, expidited, items, vendor, catagory, cost, requestor, "slack-thread-id"')
+        .from("order_records")
+        .select("*")
         .eq("purchaseID", itemID)
         .single();
 
@@ -145,16 +146,10 @@ export async function POST(request: NextRequest) {
     const allApproved = updatedApprovers.every((a) => a.approved);
     const newStatus = allApproved ? "approved" : "needsAproval";
 
-    const { data: updated, error: updateError } = await supabase
-        .from("purchases")
-        .update({
-            approvers: updatedApprovers,
-            status: newStatus,
-        })
-        .eq("purchaseID", itemID)
-        .eq("status", purchase.status)
-        .select()
-        .maybeSingle();
+    const { data: updated, error: updateError } = await saveOrder(purchase.purchaseID, purchase.revision, {
+        approvers: updatedApprovers,
+        status: newStatus,
+    });
 
     if (updateError) {
         return NextResponse.json({ error: "Failed to update purchase" }, { status: 500 });
@@ -169,8 +164,8 @@ export async function POST(request: NextRequest) {
 
             const { data: userRow, error: userError } = await supabase
                 .from("users")
-                .select("name, slack_userid")
-                .eq("user_id", approverUserId)
+                .select("name, slack_userid:slackUserId")
+                .eq("uuid", approverUserId)
                 .maybeSingle();
 
             if (userError) {
@@ -213,15 +208,15 @@ export async function POST(request: NextRequest) {
 
                 const { data: requestorRow } = await supabase
                     .from("users")
-                    .select("name, slack_userid")
-                    .eq("user_id", purchase.requestor)
+                    .select("name, slack_userid:slackUserId")
+                    .eq("uuid", purchase.requestor)
                     .maybeSingle();
 
                 const requesterMention = requestorRow?.slack_userid
                     ? `<@${requestorRow.slack_userid.trim()}>`
                     : escapeSlack(requestorRow?.name ?? "Unknown user");
 
-                const requestedDate = new Date(Number(itemID) * 1000).toLocaleDateString("en-US", {
+                const requestedDate = new Date(purchase.createdAt).toLocaleDateString("en-US", {
                     timeZone: "America/Chicago",
 
       });
