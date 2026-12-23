@@ -16,18 +16,18 @@ export async function GET() {
 
     const { data, error } = await supabase
       .from('users')
-      .select('user_id, name, role, picture, slack_userid');
+      .select('uuid, name, role, pictureLink, slackUserId');
 
     if (error) {
       throw new Error(`Failed to fetch users: ${error.message}`);
     }
 
     const users: UserData[] = (data ?? []).map((row) => ({
-      id: row.user_id,
+      id: row.uuid,
       name: row.name,
       role: row.role,
-      profilePicture: row.picture ?? '',
-      slack_userid: row.slack_userid ?? '',
+      profilePicture: row.pictureLink ?? '',
+      slack_userid: row.slackUserId ?? '',
     }));
 
     return Response.json(users);

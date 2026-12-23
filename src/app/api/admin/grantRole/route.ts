@@ -35,8 +35,8 @@ export async function POST(request: NextRequest) {
         const { data, error } = await supabase
             .from("users")
             .update({ role })
-            .eq("user_id", uuid)
-            .select("user_id, name, role")
+            .eq("uuid", uuid)
+            .select("user_id:uuid, name, role")
             .single();
 
         if (error) {

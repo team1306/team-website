@@ -19,8 +19,8 @@ export async function getUserInfo(): Promise<UserData> {
 
     const { data, error } = await supabase
         .from("users")
-        .select("name, role, picture, slack_userid")
-        .eq("user_id", user.id)
+        .select("name, role, pictureLink, slackUserId")
+        .eq("uuid", user.id)
         .maybeSingle();
 
     if (error) throw error;
@@ -29,21 +29,21 @@ export async function getUserInfo(): Promise<UserData> {
         const { data: created, error: insertError } = await supabase
             .from("users")
             .insert({
-                user_id: user.id,
+                uuid: user.id,
                 name: user.user_metadata?.name,
                 role: "student",
-                picture: user.user_metadata?.picture,
-                slack_userid: user.user_metadata?.sub,
+                pictureLink: user.user_metadata?.picture,
+                slackUserId: user.user_metadata?.sub,
             })
-            .select("name, role, picture, slack_userid")
+            .select("name, role, pictureLink, slackUserId")
             .single();
         if (insertError) throw insertError;
         return {
             id: user.id,
             name: created.name,
             role: created.role,
-            profilePicture: created.picture,
-            slack_userid: created.slack_userid,
+            profilePicture: created.pictureLink,
+            slack_userid: created.slackUserId,
         };
     }
 
@@ -51,7 +51,7 @@ export async function getUserInfo(): Promise<UserData> {
         id: user.id,
         name: data?.name ?? user.user_metadata?.name ?? "Unknown",
         role: data?.role ?? "unknown",
-        profilePicture: data?.picture ?? user.user_metadata?.picture ?? user.user_metadata?.avatar_url ?? "",
-        slack_userid: data?.slack_userid ?? user.user_metadata?.sub ?? "",
+        profilePicture: data?.pictureLink ?? user.user_metadata?.picture ?? user.user_metadata?.avatar_url ?? "",
+        slack_userid: data?.slackUserId ?? user.user_metadata?.sub ?? "",
     };
 }

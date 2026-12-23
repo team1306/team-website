@@ -21,8 +21,8 @@ export async function POST(request: NextRequest) {
     const { data, error } = await supabase
       .from("users")
       .update({ name: name.trim() })
-      .eq("user_id", uuid)
-      .select("user_id, name")
+      .eq("uuid", uuid)
+      .select("user_id:uuid, name")
       .single();
 
     if (error) {
