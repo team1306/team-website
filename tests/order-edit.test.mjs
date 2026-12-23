@@ -23,6 +23,7 @@ beforeEach(() => {
   existing = {
     purchaseID: "order", revision: "r1", createdAt: "2026-01-01T00:00:00Z",
     status: "needsAproval", cost: 10, requestor: "owner", items: [item],
+    requestName: "Cables", vendor: "Shop", catagory: "Parts", expidited: "NULL",
     approvers: [
       { requiredRole: "studentLead", approver: "lead", approved: true },
       { requiredRole: "mentor", approver: "", approved: false },
@@ -47,7 +48,18 @@ mock.module("../utils/supabase/server", () => ({
     from(table) {
       const rows = { order_records: existing, users: actor, budget: { enabled: true } };
       return {
-        select() { return this; },
+        select(fields) {
+          if (table === "users" && fields === "uuid, name, pictureLink") {
+            return { data: [{ uuid: actor.id, name: "Pat" }, { uuid: "lead", name: "Alex", pictureLink: "avatar" }] };
+          }
+          if (!fields && table === "order_records") return { data: [existing] };
+          return this;
+        },
+        order() { return this; },
+        range() {
+          expect(table).toBe("order_records");
+          return { data: [existing] };
+        },
         eq(column, value) {
           if (table === "users") expect([column, value]).toEqual(["uuid", actor.id]);
           if (table === "order_records") expect([column, value]).toEqual(["purchaseID", existing.purchaseID]);
@@ -207,4 +219,36 @@ test("bulk purchase requires the purchasing role, complete item set and valid fe
   actor.role = "teamAdministrator";
   stale = true;
   expect((await buy(ids)).status).toBe(409);
+});
+
+test("orders expose the original response fields with dates, profile pictures and notes", async () => {
+  existing.items = [{ ...item, comments: "Blue" }];
+  const { GET } = await import("../src/app/api/order/getOrders/route");
+  const { parsed } = await (await GET()).json();
+  expect(parsed[0]).toMatchObject({
+    id: "order", requestor: "Pat", requestedDate: "2026-01-01T00:00:00.000Z",
+    catagory: "Parts", expidited: "NULL", items: existing.items,
+  });
+  expect(parsed[0].approvers[0]).toMatchObject({ approverName: "Alex", approverPicture: "avatar" });
+  expect(parsed[0].approvers[1].approved).toBe(false);
+  expect(parsed[0].revision).toBeUndefined();
+});
+
+test("CSV includes item quantities, prices, order cost and the existing status label", async () => {
+  const { GET } = await import("../src/app/api/order/export/route");
+  expect(await (await GET()).text()).toContain("order,Cables,Parts,needsAproval,Cable x1 ($10.00 ea),Shop,10.00");
+});
+
+test("expedite attribution survives an edit that resets normal approvals", async () => {
+  existing.expidited = "requested";
+  expect((await edit("needsAproval", { expidited: "approved" })).status).toBe(403);
+  actor = { id: "director", role: "programDirector" };
+  expect((await edit("needsAproval", { expidited: "approved" })).status).toBe(200);
+  const decision = { requiredRole: "programDirector", approved: true, approver: actor.id };
+  expect(saved.approvers.at(-1)).toEqual(decision);
+  Object.assign(existing, saved);
+  actor = { id: "owner", role: "student" };
+  expect((await edit("approved", { items })).status).toBe(200);
+  expect(saved.approvers.map(a => a.approved)).toEqual([false, false, true]);
+  expect(saved.approvers.at(-1)).toEqual(decision);
 });
