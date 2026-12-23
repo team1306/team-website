@@ -1,15 +1,7 @@
+import type { OrderItem, OrderRecord } from "@/lib/orderStore";
 import { createClient } from '../../../../../utils/supabase/server'
 import { cookies } from 'next/headers'
 import { NextResponse } from "next/server";
-
-interface ItemData {
-  id: string;
-  ItemName: string;
-  ItemCost: number;
-  ItemQuantity: number;
-  ItemLink: string;
-  comments?: string;
-}
 
 interface Approver {
   approved: boolean;
@@ -28,7 +20,7 @@ interface PurchaseData {
   catagory: string;
   requestedDate: string;
   status: string;
-  items: ItemData[];
+  items: OrderItem[];
   vendor: string;
   reason: string;
   approvers: Approver[];
@@ -36,7 +28,7 @@ interface PurchaseData {
 }
 
 function parsePurchases(
-  rawPurchases: any[] | null,
+  rawPurchases: OrderRecord[] | null,
   userNames: Map<string, string>,
   userPictures: Map<string, string>
 ): PurchaseData[] {
@@ -49,9 +41,9 @@ function parsePurchases(
     requestor: userNames.get(String(row.requestor).trim()) ?? row.requestor,
     catagory: row.catagory,
     expidited: row.expidited,
-    requestedDate: new Date(Number(row.purchaseID) * 1000).toISOString(),
+    requestedDate: new Date(row.createdAt).toISOString(),
     status: row.status,
-    items: row.items.map((item: any) => ({
+    items: row.items.map((item) => ({
       id: item.id,
       ItemName: item.ItemName,
       ItemCost: item.ItemCost,
@@ -61,7 +53,7 @@ function parsePurchases(
     })),
     vendor: row.vendor,
     reason: row.reason ?? "",
-    approvers: row.approvers.map((approver: any) => {
+    approvers: row.approvers.map((approver) => {
       const approverId = approver.approver ? String(approver.approver).trim() : "";
       return {
         approved: approver.approved,
@@ -79,8 +71,8 @@ export async function GET() {
   const supabase = createClient(cookieStore)
 
   const [purchasesRes, usersRes] = await Promise.all([
-    supabase.from("purchases").select(),
-    supabase.from("users").select("user_id, name, picture"),
+    supabase.from("order_records").select(),
+    supabase.from("users").select("uuid, name, pictureLink"),
   ]);
 
   if (purchasesRes.error) {
@@ -92,10 +84,10 @@ export async function GET() {
   }
 
   const userNames = new Map<string, string>(
-    (usersRes.data ?? []).map((u) => [String(u.user_id), u.name])
+    (usersRes.data ?? []).map((u) => [String(u.uuid), u.name])
   );
   const userPictures = new Map<string, string>(
-    (usersRes.data ?? []).map((u) => [String(u.user_id), u.picture ?? ""])
+    (usersRes.data ?? []).map((u) => [String(u.uuid), u.pictureLink ?? ""])
   );
 
   const parsed: PurchaseData[] = parsePurchases(purchasesRes.data, userNames, userPictures);
