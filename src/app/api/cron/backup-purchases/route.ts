@@ -73,7 +73,7 @@ async function fetchAllPurchases(): Promise<Record<string, unknown>[]> {
 
     while (true) {
         const { data, error } = await supabase
-            .from('purchases')
+            .from('order_records')
             .select('*')
             .order('purchaseID', { ascending: true })
             .range(from, from + PAGE_SIZE - 1)

@@ -131,7 +131,7 @@ export async function notifyPendingOrders() {
     const supabase = await createServiceClient();
 
     const { data, error } = await supabase
-        .from("purchases")
+        .from("order_records")
         .select('"purchaseID", "requestName", status, approvers')
         .eq("status", PENDING_STATUS)
         .order("purchaseID", { ascending: true });
