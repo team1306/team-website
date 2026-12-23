@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
-import { createServiceClient } from "../../../../../utils/supabase/service";
 import { cookies } from "next/headers";
-import { recalculateCategorySpent } from "@/lib/budget";
 
 const PHASES = ["Offseason", "Season", "Champs"];
 
@@ -78,30 +76,7 @@ export async function PATCH(request: NextRequest) {
     const newName = (updateObj.categoryName as string | undefined) ?? existing.categoryName;
     const newPhase = (updateObj.categoryPhase as string | undefined) ?? existing.categoryPhase;
     const newID = `${newPhase}-${newName}`;
-    const idChanged = newID !== categoryID;
-
-    if (idChanged) {
-        if (!process.env.SUPABASE_SECRET_KEY) {
-            return NextResponse.json(
-                { error: "Renaming a category requires SUPABASE_SECRET_KEY to be set" },
-                { status: 500 }
-            );
-        }
-
-        const { data: clash, error: clashError } = await supabase
-            .from("budget")
-            .select("categoryID")
-            .eq("categoryID", newID)
-            .maybeSingle();
-
-        if (clashError) {
-            return NextResponse.json({ error: clashError.message }, { status: 500 });
-        }
-
-        if (clash) {
-            return NextResponse.json({ error: "A category with that name and phase already exists" }, { status: 409 });
-        }
-
+    if (newID !== categoryID) {
         updateObj.categoryID = newID;
     }
 
@@ -125,42 +100,5 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json({ error: "Auth Error - Acess Denied" }, { status: 403 });
     }
 
-    let budgetWarning: string | null = null;
-
-    if (idChanged) {
-        const service = createServiceClient();
-
-        const { error: moveError } = await service
-            .from("purchases")
-            .update({ catagory: newID })
-            .eq("catagory", categoryID);
-
-        if (moveError) {
-            await service
-                .from("budget")
-                .update({
-                    categoryID: existing.categoryID,
-                    categoryName: existing.categoryName,
-                    categoryPhase: existing.categoryPhase,
-                    categoryBudget: existing.categoryBudget,
-                    enabled: existing.enabled,
-                })
-                .eq("categoryID", newID);
-
-            return NextResponse.json(
-                { error: "Failed to move existing orders to the renamed category, change was reverted" },
-                { status: 500 }
-            );
-        }
-
-        budgetWarning = await recalculateCategorySpent([newID]);
-        if (budgetWarning) {
-            console.error("Failed to update budget spent:", budgetWarning);
-        }
-    }
-
-    return NextResponse.json(
-        { message: "Success", category: updated[0], ...(budgetWarning ? { budgetWarning } : {}) },
-        { status: 200 }
-    );
+    return NextResponse.json({ message: "Success", category: updated[0] });
 }

@@ -25,7 +25,6 @@ export async function POST(request: NextRequest) {
         categoryName: categoryName,
         categoryPhase: categoryPhase,
         categoryBudget: categoryBudget,
-        categorySpent: 0.00,
         enabled: enabled,
     })
 
