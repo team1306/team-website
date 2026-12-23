@@ -1,19 +1,11 @@
+import { parseOrderItems, saveOrder, type OrderItem, type OrderRecord } from "@/lib/orderStore";
 import { getOrderActor } from "@/lib/orderActor";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
-import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
 import { purchaserSlackID } from "@/lib/constants";
 import { canEditOrderDetails, canEditStatus, isOrderAdmin, generateApprovers, isPurchasedOrder } from "@/lib/orderPolicy";
-
-interface ItemData {
-  id: string;
-  ItemName: string;
-  ItemCost: number;
-  ItemQuantity: number;
-  ItemLink: string;
-}
 
 export interface OrderData {
   id: string;
@@ -22,14 +14,14 @@ export interface OrderData {
   requestor?: string;
   category?: string;
   status?: string;
-  items?: ItemData[];
+  items?: OrderItem[];
   vendor?: string;
   reason?: string;
   clearApprovers?: boolean;
   expidited?: string;
 }
 
-function diffItems(oldItems: ItemData[], newItems: ItemData[]): string[] {
+function diffItems(oldItems: OrderItem[], newItems: OrderItem[]): string[] {
   const oldMap = new Map(oldItems.map((item) => [item.id, item]));
   const newMap = new Map(newItems.map((item) => [item.id, item]));
   const lines: string[] = [];
@@ -75,15 +67,18 @@ export async function PATCH(request: NextRequest) {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
-  const body: OrderData = await request.json();
-  const { id, title, cost, requestor, category, status, items, vendor, reason, clearApprovers, expidited } = body;
+  const body: OrderData = await request.json().catch(() => null);
+  const { id, title, cost, requestor, category, status, vendor, reason, clearApprovers, expidited } = body ?? {};
 
-  if (id === undefined || id === null) {
-    return NextResponse.json({ error: 'id not found' }, { status: 400 });
+  if (typeof id !== "string" || !id.trim() ||
+      [title, requestor, category, vendor].some(value => value !== undefined && (typeof value !== "string" || !value.trim())) ||
+      (reason !== undefined && typeof reason !== "string")) {
+    return NextResponse.json({ error: 'Invalid order details' }, { status: 400 });
   }
 
-  if (items !== undefined && (!Array.isArray(items) || items.length === 0)) {
-    return NextResponse.json({ error: 'Add at least one item' }, { status: 400 });
+  const items = body.items === undefined ? undefined : parseOrderItems(body.items);
+  if (items === null) {
+    return NextResponse.json({ error: 'Invalid order items' }, { status: 400 });
   }
 
   const actor = await getOrderActor(supabase);
@@ -104,8 +99,8 @@ export async function PATCH(request: NextRequest) {
   }
 
   const { data: existing, error: existingError } = await supabase
-    .from('purchases')
-    .select('catagory, requestName, vendor, reason, status, cost, expidited, approvers, items, requestor, "slack-thread-id"')
+    .from("order_records")
+    .select("*")
     .eq('purchaseID', id)
     .maybeSingle();
 
@@ -144,16 +139,19 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Save order edits separately from status changes" }, { status: 400 });
   }
 
+  if (items === undefined && cost !== undefined && cost !== getCost(existing.items)) {
+    return NextResponse.json({ error: "Order cost must match the items" }, { status: 400 });
+  }
   let nextCost = cost;
   let itemsChanged = false;
   if (items !== undefined) {
-    // Match by ID so reordering or omitting stored purchasing progress is harmless.
-    const existingItems = (existing.items ?? []) as ItemData[];
+    // Match by ID to preserve comments when an older client omits them.
+    const existingItems = (existing.items ?? []) as OrderItem[];
     const remaining = new Map(existingItems.map((item) => [item.id, item]));
     const mergedItems = items.map((item) => {
       const previous = remaining.get(item.id);
       remaining.delete(item.id);
-      const merged = { ...previous, ...item };
+      const merged = { ...item, comments: item.comments ?? previous?.comments };
       if (!previous || previous.ItemName !== merged.ItemName ||
           previous.ItemCost !== merged.ItemCost || previous.ItemQuantity !== merged.ItemQuantity ||
           previous.ItemLink !== merged.ItemLink) {
@@ -179,9 +177,8 @@ export async function PATCH(request: NextRequest) {
     updateObj.status = "needsAproval";
   }
 
-  // Keep expedite attribution in the existing approval JSON, separate from
-  // the required purchasing approvals. Resolve the identity on the server.
-  const existingApprovers = Array.isArray(existing.approvers) ? existing.approvers : [];
+  // Keep expedite attribution separate from the required purchasing approvals.
+  const existingApprovers: OrderRecord["approvers"] = Array.isArray(existing.approvers) ? existing.approvers : [];
   const expediteApprover = existingApprovers.find(
     (approver) => approver.requiredRole === "programDirector"
   );
@@ -237,15 +234,7 @@ export async function PATCH(request: NextRequest) {
     }
   }
 
-  const update = supabase
-    .from('purchases')
-    .update(updateObj)
-    .eq('purchaseID', id);
-
-  const matchingStatus = existing.status === null
-    ? update.is('status', null)
-    : update.eq('status', existing.status);
-  const { data: updatedPurchase, error } = await matchingStatus.select('purchaseID').maybeSingle();
+  const { data: updatedPurchase, error } = await saveOrder(existing.purchaseID, existing.revision, updateObj);
 
   if (error) {
     if (error.code === '42501') {
@@ -255,23 +244,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   if (!updatedPurchase) {
-    return NextResponse.json({ error: 'Unable to update this order' }, { status: 403 });
-  }
-
-  const affectsSpending =
-    updateObj.status !== undefined ||
-    updateObj.catagory !== undefined ||
-    updateObj.cost !== undefined;
-
-  let budgetWarning: string | null = null;
-  if (affectsSpending) {
-    const currentCategory =
-      typeof updateObj.catagory === 'string' ? updateObj.catagory : previousCategory;
-
-    budgetWarning = await recalculateCategorySpent([previousCategory, currentCategory]);
-    if (budgetWarning) {
-      console.error('Failed to update budget spent:', budgetWarning);
-    }
+    return NextResponse.json({ error: 'Order changed, try again' }, { status: 409 });
   }
 
   after(async () => {
@@ -285,8 +258,8 @@ export async function PATCH(request: NextRequest) {
 
         const { data: userRow } = await supabase
           .from('users')
-          .select('name, slack_userid')
-          .eq('user_id', editorId)
+          .select('name, slack_userid:slackUserId')
+          .eq('uuid', editorId)
           .maybeSingle();
 
         const slackUserId = userRow?.slack_userid?.trim() || null;
@@ -353,8 +326,8 @@ export async function PATCH(request: NextRequest) {
         bullets.push(`Cost: ${currency.format(Number(updateObj.cost))}`);
       }
       if (updateObj.items !== undefined) {
-        const newItems = updateObj.items as ItemData[];
-        const oldItems = (existing.items ?? []) as ItemData[];
+        const newItems = updateObj.items as OrderItem[];
+        const oldItems = (existing.items ?? []) as OrderItem[];
         const itemLines = diffItems(oldItems, newItems);
         bullets.push(...itemLines);
       }
@@ -376,7 +349,7 @@ export async function PATCH(request: NextRequest) {
 
     if (threadTs) {
       try {
-        const mergedItems = (updateObj.items ?? existing.items ?? []) as ItemData[];
+        const mergedItems = (updateObj.items ?? existing.items ?? []) as OrderItem[];
         const mergedCost = updateObj.cost !== undefined ? Number(updateObj.cost) : Number(existing.cost ?? getCost(mergedItems));
         const mergedTitle = String(updateObj.requestName ?? existing.requestName ?? "Purchase Request");
         const mergedVendor = String(updateObj.vendor ?? existing.vendor ?? "");
@@ -386,15 +359,15 @@ export async function PATCH(request: NextRequest) {
 
         const { data: userRow } = await supabase
           .from('users')
-          .select('name, slack_userid')
-          .eq('user_id', existing.requestor)
+          .select('name, slack_userid:slackUserId')
+          .eq('uuid', updatedPurchase.requestor)
           .maybeSingle();
 
         const requesterMention = userRow?.slack_userid
           ? `<@${userRow.slack_userid.trim()}>`
           : escapeSlack(userRow?.name ?? "Unknown user");
 
-        const requestedDate = new Date(Number(id) * 1000).toLocaleDateString("en-US", {
+        const requestedDate = new Date(existing.createdAt).toLocaleDateString("en-US", {
           timeZone: "America/Chicago",
         });
 
@@ -422,7 +395,7 @@ export async function PATCH(request: NextRequest) {
   });
 
   return NextResponse.json(
-    { message: 'Success', ...(budgetWarning ? { budgetWarning } : {}) },
+    { message: 'Success' },
     { status: 200 }
   );
 }

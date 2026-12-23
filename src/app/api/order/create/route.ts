@@ -1,6 +1,8 @@
+import { parseOrderItems, saveOrder } from "@/lib/orderStore";
 import { generateApprovers } from "@/lib/orderPolicy";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
+import { createServiceClient } from "../../../../../utils/supabase/service";
 import { cookies } from 'next/headers'
 import { currency, escapeSlack, getCost, buildSlackBlocks, postSlackMessage } from "@/lib/slack";
 
@@ -10,6 +12,7 @@ interface ItemData {
   ItemCost: number;
   ItemQuantity: number;
   ItemLink: string;
+  comments?: string;
 }
 
 export interface PurchaseCreate {
@@ -24,10 +27,10 @@ export async function POST(request: NextRequest) {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
-  const body: PurchaseCreate = await request.json();
-  const { title, requestor, category, items, vendor } = body;
-
-  if (!title || !requestor || !category || !vendor || !Array.isArray(items) || items.length === 0) {
+  const body: PurchaseCreate = await request.json().catch(() => null);
+  const { title, requestor, category, vendor } = body ?? {};
+  const parsedItems = parseOrderItems(body?.items);
+  if (![title, requestor, category, vendor].every(value => typeof value === "string" && value.trim()) || !parsedItems) {
     return NextResponse.json({ error: 'Invalid Input' }, { status: 400 });
   }
 
@@ -42,8 +45,8 @@ export async function POST(request: NextRequest) {
 
   const { data: userRow, error: userError } = await supabase
     .from('users')
-    .select('role, name, slack_userid')
-    .eq('user_id', requestorId)
+    .select('role, name, slack_userid:slackUserId')
+    .eq('uuid', requestorId)
     .maybeSingle();
 
   if (userError) {
@@ -51,11 +54,31 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to look up requestor' }, { status: 500 });
   }
 
-  const purchaseID = Math.floor(Date.now() / 1000);
-  const totalCost = getCost(items);
+  if (!userRow?.role) {
+    return NextResponse.json({ error: 'Missing user role' }, { status: 403 });
+  }
 
-  const { error } = await supabase.from('purchases').insert({
-    purchaseID: purchaseID,
+  const { data: budget, error: budgetError } = await supabase
+    .from('budget')
+    .select('enabled')
+    .eq('categoryID', category)
+    .maybeSingle();
+  if (budgetError) {
+    return NextResponse.json({ error: budgetError.message }, { status: 500 });
+  }
+  if (!budget?.enabled) {
+    return NextResponse.json({ error: 'Unknown or disabled budget category' }, { status: 400 });
+  }
+
+  // Duplicated requests can carry item IDs from the source order.
+  const items = parsedItems.map(item => ({ ...item, id: crypto.randomUUID() }));
+  const purchaseID = String(Math.floor(Date.now() / 1000));
+  const totalCost = getCost(items);
+  if (!Number.isFinite(totalCost)) {
+    return NextResponse.json({ error: 'Invalid order cost' }, { status: 400 });
+  }
+
+  const { data: purchase, error } = await saveOrder(purchaseID, null, {
     requestName: title,
     cost: totalCost,
     requestor: requestorId,
@@ -74,12 +97,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  if (!purchase) {
+    return NextResponse.json({ error: 'Order ID already in use, try again' }, { status: 409 });
+  }
+
   try {
     const requesterMention = userRow?.slack_userid
       ? `<@${userRow.slack_userid.trim()}>`
       : escapeSlack(userRow?.name ?? "Unknown user");
 
-    const requestedDate = new Date(purchaseID * 1000).toLocaleDateString("en-US", {
+    const requestedDate = new Date(purchase.createdAt).toLocaleDateString("en-US", {
       timeZone: "America/Chicago",
     });
 
@@ -101,9 +128,9 @@ export async function POST(request: NextRequest) {
     );
 
     if (ts) {
-      const { error: updateError } = await supabase
-        .from('purchases')
-        .update({ 'slack-thread-id': ts })
+      const { error: updateError } = await createServiceClient()
+        .from('orders')
+        .update({ slackThreadID: ts })
         .eq('purchaseID', purchaseID);
 
       if (updateError) {
