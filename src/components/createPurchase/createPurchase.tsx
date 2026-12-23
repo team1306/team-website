@@ -21,7 +21,7 @@ import {
 import { PieChart, Pie, Cell, Legend, ResponsiveContainer } from "recharts";
 import { Input } from "@base-ui/react"
 import { useState, useEffect } from "react";
-import Item, { validateItem } from "./itemCard";
+import Item, { validateItem, type ItemUpdates } from "./itemCard";
 import { toast } from "@/components/ui/toast"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { budgetHue } from "@/lib/budgetHue";
@@ -47,6 +47,7 @@ interface ItemData {
     ItemCost: number;
     ItemQuantity: number;
     ItemLink: string;
+    comments?: string;
 }
 
 interface CategoryData {
@@ -172,7 +173,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
 
     const updateItem = (
         id: string,
-        updates: Partial<{ name: string; cost: number; quantity: number; link: string }>
+        updates: ItemUpdates
     ) => {
         setItems((prev) =>
             prev.map((item) =>
@@ -183,6 +184,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
                         ...(updates.cost !== undefined && { ItemCost: updates.cost }),
                         ...(updates.name !== undefined && { ItemName: updates.name }),
                         ...(updates.link !== undefined && { ItemLink: updates.link }),
+                        ...(updates.notes !== undefined && { comments: updates.notes }),
                     }
                     : item
             )
@@ -388,7 +390,7 @@ export default function CreatePurchase({ onPurchaseCreated, user, overrideOpen, 
                                 <div className="p-2 w-full flex-1 overflow-auto min-h-0">
                                     <ScrollArea className="h-[240px] sm:h-[310px] w-full rounded-md pr-4">
                                         {items.map((item) => (
-                                            <Item id={item.id} key={item.id} name={item.ItemName} cost={item.ItemCost} quantity={item.ItemQuantity} link={item.ItemLink} onDelete={deleteItem} onUpdate={updateItem} defaultEdit={true} showErrors={showItemErrors} />
+                                            <Item id={item.id} key={item.id} name={item.ItemName} cost={item.ItemCost} quantity={item.ItemQuantity} link={item.ItemLink} initialNotes={item.comments} onDelete={deleteItem} onUpdate={updateItem} defaultEdit={true} showErrors={showItemErrors} />
                                         ))}
                                     </ScrollArea>
                                 </div>
