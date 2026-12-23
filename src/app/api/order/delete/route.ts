@@ -18,10 +18,10 @@ export async function DELETE(request: NextRequest) {
         return NextResponse.json({ error: "Invalid Input: body is not valid JSON" }, { status: 400 });
     }
 
-    const purchaseID = Number(body?.id);
-    if (!Number.isFinite(purchaseID)) {
+    const purchaseID = String(body?.id ?? "").trim();
+    if (!purchaseID || !["string", "number"].includes(typeof body.id)) {
         return NextResponse.json(
-            { error: `Invalid Input: id must be a number, got ${JSON.stringify(body?.id)}` },
+            { error: `Invalid Input: id must be a string or number, got ${JSON.stringify(body?.id)}` },
             { status: 400 }
         );
     }
@@ -36,7 +36,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const { data: purchase, error: fetchError } = await supabase
-        .from("purchases")
+        .from("order_records")
         .select("*")
         .eq("purchaseID", purchaseID)
         .maybeSingle();
@@ -55,7 +55,7 @@ export async function DELETE(request: NextRequest) {
     const threadTs: string | null = purchase["slack-thread-id"] ?? null;
 
     const { data: deleted, error: deleteError } = await supabase
-        .from("purchases")
+        .from("orders")
         .delete()
         .eq("purchaseID", purchaseID)
         .select("purchaseID");
@@ -74,8 +74,8 @@ export async function DELETE(request: NextRequest) {
     try {
         const { data: deleterRow, error: deleterError } = await supabase
             .from("users")
-            .select("name, slack_userid")
-            .eq("user_id", user.id)
+            .select("name, slack_userid:slackUserId")
+            .eq("uuid", user.id)
             .maybeSingle();
 
         if (deleterError) {
@@ -89,8 +89,8 @@ export async function DELETE(request: NextRequest) {
         if (threadTs) {
             const { data: requesterRow, error: requesterError } = await supabase
                 .from("users")
-                .select("name, slack_userid")
-                .eq("user_id", purchase.requestor)
+                .select("name, slack_userid:slackUserId")
+                .eq("uuid", purchase.requestor)
                 .maybeSingle();
 
             if (requesterError) {
@@ -101,7 +101,7 @@ export async function DELETE(request: NextRequest) {
                 ? `<@${requesterRow.slack_userid.trim()}>`
                 : escapeSlack(requesterRow?.name ?? "Unknown user");
 
-            const requestedDate = new Date(purchaseID * 1000).toLocaleDateString("en-US", {
+            const requestedDate = new Date(purchase.createdAt).toLocaleDateString("en-US", {
                 timeZone: "America/Chicago",
             });
 

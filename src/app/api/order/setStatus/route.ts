@@ -1,8 +1,8 @@
+import { saveOrder } from "@/lib/orderStore";
 import { getOrderActor } from "@/lib/orderActor";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
-import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
 import { canSelfPurchase, isOrderAdmin, isPurchasedOrder } from "@/lib/orderPolicy";
 
@@ -36,8 +36,8 @@ export async function POST(request: NextRequest) {
     }
 
     const { data: existing, error: lookupError } = await supabase
-      .from('purchases')
-      .select('status, requestor')
+      .from("order_records")
+      .select("*")
       .eq('purchaseID', id)
       .maybeSingle();
 
@@ -55,31 +55,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Self-purchase not permitted" }, { status: 403 });
     }
 
-    const update = supabase
-      .from('purchases')
-      .update({ status })
-      .eq('purchaseID', id);
-
-    const matchingStatus = existing.status === null
-      ? update.is('status', null)
-      : update.eq('status', existing.status);
-    const { data, error } = await matchingStatus.select();
+    const { data: purchase, error } = await saveOrder(existing.purchaseID, existing.revision, { status });
 
     if (error) {
       console.error(error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    if (!data || data.length === 0) {
+    if (!purchase) {
       return NextResponse.json({ error: 'Unable to update this order. Refresh and try again.' }, { status: 409 });
     }
 
-    const budgetError = await recalculateCategorySpent(data.map((row) => row.catagory));
-    if (budgetError) {
-      console.error('Failed to update budget spent:', budgetError);
-    }
-
-    const purchase = data[0];
     const threadTs: string | null = purchase["slack-thread-id"] ?? null;
 
     if (threadTs) {
@@ -94,15 +80,15 @@ export async function POST(request: NextRequest) {
 
         const { data: requesterRow } = await supabase
           .from('users')
-          .select('name, slack_userid')
-          .eq('user_id', purchase.requestor)
+          .select('name, slack_userid:slackUserId')
+          .eq('uuid', purchase.requestor)
           .maybeSingle();
 
         const requesterMention = requesterRow?.slack_userid
           ? `<@${requesterRow.slack_userid.trim()}>`
           : escapeSlack(requesterRow?.name ?? "Unknown user");
 
-        const requestedDate = new Date(Number(id) * 1000).toLocaleDateString("en-US", {
+        const requestedDate = new Date(purchase.createdAt).toLocaleDateString("en-US", {
           timeZone: "America/Chicago",
         });
 
@@ -132,8 +118,8 @@ export async function POST(request: NextRequest) {
           if (purchaserUserId) {
             const { data: purchaserRow } = await supabase
               .from('users')
-              .select('slack_userid')
-              .eq('user_id', purchaserUserId)
+              .select('slack_userid:slackUserId')
+              .eq('uuid', purchaserUserId)
               .maybeSingle();
 
             const slackUserId = purchaserRow?.slack_userid?.trim();
@@ -151,7 +137,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       status: 200,
-      ...(budgetError ? { budgetWarning: budgetError } : {}),
     });
 
   } catch (err) {
