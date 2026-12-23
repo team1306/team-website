@@ -11,7 +11,8 @@ const purchases = {
 };
 
 mock.module("next/headers", () => ({ cookies: async () => ({}) }));
-mock.module("next/server", () => ({ NextResponse: Response, after() {} }));
+let afterTask;
+mock.module("next/server", () => ({ NextResponse: Response, after(task) { afterTask = task; } }));
 mock.module("../utils/supabase/server", () => ({
   createClient: () => ({ from: () => purchases }),
 }));
@@ -59,5 +60,52 @@ test("explicit resume and receipt actions still work", async () => {
   for (const [from, status] of [["onHold", "needsAproval"], ["purchased", "recived"]]) {
     expect((await edit(from, { status, reason: "Confirmed" })).status).toBe(200);
     expect(saved).toEqual({ status, reason: "Confirmed" });
+  }
+});
+
+test("consecutive edits each save, reset approvals, and notify Slack", async () => {
+  const realFetch = globalThis.fetch;
+  const { SLACK_BOT_TOKEN, SLACK_CHANNEL_ID } = process.env;
+  const messages = [];
+  process.env.SLACK_BOT_TOKEN = "test-token";
+  process.env.SLACK_CHANNEL_ID = "test-channel";
+  globalThis.fetch = async (url, init) => {
+    messages.push({ url: String(url), ...JSON.parse(init.body) });
+    return Response.json({ ok: true });
+  };
+
+  try {
+    existing = { status: "approved", cost: 10, requestor: "owner", items: [item], "slack-thread-id": "1.0" };
+
+    for (const [changes, line] of [
+      [{ ItemQuantity: 2 }, "qty 1 → 2"],
+      [{ ItemQuantity: 3 }, "qty 2 → 3"],
+      [{ comments: "Use the long one" }, "note updated"],
+    ]) {
+      saved = undefined;
+      messages.length = 0;
+      const response = await PATCH(new Request("http://localhost/api/order/edit", {
+        method: "PATCH",
+        body: JSON.stringify({ id: "1", items: [{ ...existing.items[0], ...changes }] }),
+      }));
+
+      expect(response.status).toBe(200);
+      expect(saved.items[0]).toMatchObject(changes);
+      await afterTask();
+      expect(messages.some((m) => m.url.endsWith("chat.postMessage") && m.text.includes(line))).toBe(true);
+      expect(messages.some((m) => m.url.endsWith("chat.update"))).toBe(true);
+
+      // The next edit starts from what this one stored.
+      existing = { ...existing, ...saved };
+      saved = undefined;
+    }
+
+    expect(existing).toMatchObject({ status: "needsAproval", cost: 30 });
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const [key, value] of Object.entries({ SLACK_BOT_TOKEN, SLACK_CHANNEL_ID })) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   }
 });
