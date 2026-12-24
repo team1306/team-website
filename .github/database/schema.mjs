@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import {
   buildSchemaExport, classifyPlanHazards, hasBlockingDiagnostics, isDestructiveAction,
   planSchemaFiles, provisionCoLocatedShadow, segmentActions, supabaseProfile as profile,
@@ -122,4 +122,38 @@ async function writePreview() {
     : sql.split('\n').map(line => '    ' + line).join('\n')));
 }
 
-if (import.meta.main) await writePreview();
+export async function deploy(db, change) {
+  assert(!change.baseline || !change.statements.length, 'Baseline must be read-only');
+  const current = hash(await snapshot(db));
+  if (current === change.after) return 'Already matches the declared schema. No SQL applied.';
+  assert.equal(current, change.before, 'Production schema drift. No SQL was applied.');
+  await execute(db, change.statements);
+  assert.equal(hash(await snapshot(db)), change.after, 'SQL committed but verification failed.');
+  return 'Verified production schema';
+}
+
+async function deployVerified() {
+  let db;
+  try {
+    const url = new URL(process.env.SUPABASE_DB_URL);
+    assert(['postgres:', 'postgresql:'].includes(url.protocol) && !url.search &&
+      url.pathname === '/postgres' && (!url.port || url.port === '5432'), 'Invalid database URL');
+    db = new pg.Pool({ connectionString: url.href, ssl: { rejectUnauthorized: true },
+      connectionTimeoutMillis: 15000, max: 3 });
+    const change = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/verified/plan.json', 'utf8'));
+    console.log(await deploy(db, change));
+  } catch (error) {
+    // PostgreSQL errors can include row values. Keep them off public logs.
+    const safe = ['Production schema drift. No SQL was applied.', 'SQL committed but verification failed.'];
+    const message = safe.find(text => error.message.startsWith(text));
+    console.error('::error::' + (message ?? 'Deployment failed. Verify live state and inspect private database logs.'));
+    process.exitCode = 1;
+  } finally {
+    await db?.end();
+  }
+}
+
+if (import.meta.main) {
+  if (process.argv[2] === 'deploy') await deployVerified();
+  else await writePreview();
+}
