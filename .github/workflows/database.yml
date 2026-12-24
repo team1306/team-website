@@ -93,5 +93,6 @@ jobs:
           path: ${{ runner.temp }}/verified
       - name: Verify production and apply the reviewed transaction
         env:
+          NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/.github/database/supabase-ca.crt
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: node .github/database/schema.mjs deploy
