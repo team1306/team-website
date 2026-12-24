@@ -2,6 +2,8 @@ name: Database
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -9,10 +11,16 @@ permissions:
 jobs:
   preview:
     name: Database schema review
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      bundle: ${{ steps.bundle.outputs.artifact-id }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      BEFORE: ${{ github.event.pull_request.base.sha }}
+      BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:54322/postgres
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -48,11 +56,42 @@ jobs:
           if git diff --quiet "$BEFORE" HEAD -- supabase/schemas; then exit 0; fi
           node .github/database/schema.mjs
           echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Verify the merged change against its reviewed PR
+        if: github.event_name == 'push' && steps.plan.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/database/verify-review.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: bundle
         if: steps.plan.outputs.changed == 'true'
         with:
-          name: preview-${{ github.event.number }}-${{ github.event.pull_request.head.sha }}
+          name: preview-${{ github.event.number || 'merged' }}-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/preview/
           overwrite: true
           if-no-files-found: error
           retention-days: 30
+
+  production:
+    needs: preview
+    if: github.event_name == 'push' && needs.preview.outputs.bundle != ''
+    environment: production-database
+    concurrency: production-database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - run: npm ci --prefix .github/database --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.preview.outputs.bundle }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/verified
+      - name: Verify production and apply the reviewed transaction
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: node .github/database/schema.mjs deploy
