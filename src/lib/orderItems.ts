@@ -6,6 +6,7 @@ export interface ItemData {
     ItemCost: number;
     ItemQuantity: number;
     ItemLink: string;
+    comments?: string;
     ordered?: boolean;
 }
 
@@ -49,6 +50,9 @@ export function diffItems(oldItems: ItemData[], newItems: ItemData[]): string[] 
     }
     if (old.ItemLink !== item.ItemLink) {
       changes.push(`link updated`);
+    }
+    if ((old.comments ?? "") !== (item.comments ?? "")) {
+      changes.push("note updated");
     }
 
     if (changes.length > 0) {

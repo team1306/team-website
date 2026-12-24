@@ -35,6 +35,13 @@ test("item changes are keyed by ID and escape names", () => {
     ]);
 });
 
+test("note changes are reported without including the note text", () => {
+    const noted = { ...item, comments: "Use the long one" };
+    expect(diffItems([item], [noted])).toEqual(["Edited Bolt: note updated"]);
+    expect(diffItems([noted], [item])).toEqual(["Edited Bolt: note updated"]);
+    expect(diffItems([item], [{ ...item, comments: "" }])).toEqual([]);
+});
+
 test.each(["http://example.com", " https://example.com/path "])("valid item link %s", link => {
     expect(validateItem("Bolt", 0.01, 1, link)).toEqual({});
 });
@@ -53,6 +60,10 @@ test.each([0, -2, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN])("invalid quantity %s",
 
 test("a blank item name fails independently", () => {
     expect(validateItem("  ", 1, 1, item.ItemLink)).toEqual({ name: "Item name is invalid" });
+});
+
+test.each(["", "   "])("a missing item link prompts for a link (%j)", link => {
+    expect(validateItem("Bolt", 1, 1, link)).toEqual({ link: "Add a link" });
 });
 
 test("an invalid link fails independently", () => {

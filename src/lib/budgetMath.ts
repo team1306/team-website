@@ -27,12 +27,3 @@ export function hasCategoryInputs(name: string, phase: string, budget: number) {
 export function validEditedBudget(amount: number) {
     return Number.isFinite(amount) && amount >= 0;
 }
-
-export function budgetHue(budget: number, spent: number, emptyHue = 220) {
-    if (budget <= 0) return emptyHue;
-    const percent = (spent / budget) * 100;
-    if (percent >= 100) return 0;
-    if (percent >= 75) return 20;
-    if (percent >= 50) return 50;
-    return 120;
-}

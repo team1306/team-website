@@ -1,5 +1,5 @@
 'use client'
-import { budgetHue, remainingBudget } from "@/lib/budgetMath";
+import { remainingBudget, remainingPercent } from "@/lib/budgetMath";
 import Navbar from "@/components/ui/navbar"
 import { useState } from "react";
 import { useRouter } from 'next/navigation'
@@ -32,6 +32,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import Item from "@/components/createPurchase/itemCard";
 import { toast } from "@/components/ui/toast";
 import { useEffect } from "react";
+import { budgetHue } from "@/lib/budgetHue";
 
 interface UserData {
     id: string;
@@ -177,7 +178,7 @@ export default function Create({ currentUser, onDiscard }: CreateProps) {
     const selectedCategoryBudget = categories.find((c) => c.categoryID === catagory)?.categoryBudget ?? 0;
     const selectedCategorySpent = categories.find((c) => c.categoryID === catagory)?.categorySpent ?? 0;
 
-    const budgetTextColor = `color-mix(in srgb, hsl(${budgetHue(selectedCategoryBudget, selectedCategorySpent + orderTotal)}, 80%, 42%) 75%, var(--foreground))`;
+    const budgetTextColor = `color-mix(in srgb, hsl(${budgetHue(selectedCategorySpent + orderTotal, selectedCategoryBudget)}, 80%, 42%) 75%, var(--foreground))`;
 
     return (
         <div className="">
@@ -188,7 +189,7 @@ export default function Create({ currentUser, onDiscard }: CreateProps) {
                     </Card>
                     <div className="p-1 w-full">
                         <h1 style={{ color: budgetTextColor }} className="text-5xl font-bold mt-4">${remainingBudget(selectedCategoryBudget, selectedCategorySpent, orderTotal).toFixed(2)}</h1>
-                        <h2 className="text-lg mt-2">Remains in Robot ({Math.round(((remainingBudget(selectedCategoryBudget, selectedCategorySpent, orderTotal)) / selectedCategoryBudget) * 100)}%)</h2>
+                        <h2 className="text-lg mt-2">Remains in Robot ({remainingPercent(selectedCategoryBudget, selectedCategorySpent, orderTotal)}%)</h2>
                     </div>
                 </Card>
                 <Card className="w-full gap-0 bg-mist-600 text-zinc-100 pt-0">

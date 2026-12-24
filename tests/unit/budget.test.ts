@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
+import { budgetHue } from "@/lib/budgetHue";
 import {
-    budgetHue, budgetTotals, hasCategoryInputs, remainingBudget, remainingPercent,
+    budgetTotals, hasCategoryInputs, remainingBudget, remainingPercent,
     SPENT_STATUSES, sumSpent, validEditedBudget,
 } from "@/lib/budgetMath";
 
@@ -33,12 +34,12 @@ test.each([
     [49.99, 120], [50, 50], [50.01, 50], [74.99, 50], [75, 20], [75.01, 20],
     [99.99, 20], [100, 0], [100.01, 0],
 ])("budget hue at %s percent", (spent, hue) => {
-    expect(budgetHue(100, spent)).toBe(hue);
+    expect(budgetHue(spent, 100)).toBe(hue);
 });
 
-test("empty budgets retain both form defaults", () => {
-    expect(budgetHue(0, 0)).toBe(220);
-    expect(budgetHue(0, 0, 205)).toBe(205);
+test("non-positive budgets use the shared default hue even with spending", () => {
+    expect(budgetHue(10, 0)).toBe(220);
+    expect(budgetHue(10, -1)).toBe(220);
 });
 
 test("creation requires truthy fields while editing allows zero", () => {

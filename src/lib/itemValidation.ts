@@ -31,7 +31,7 @@ export function validateItem(name: string, cost: number, quantity: number, link:
     }
 
     if (!isValidLink(link)) {
-        errors.link = "Link is invalid";
+        errors.link = link.trim() === "" ? "Add a link" : "Link is invalid";
     }
 
     return errors;

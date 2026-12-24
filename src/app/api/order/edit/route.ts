@@ -1,5 +1,5 @@
 import { createApprovers } from "@/lib/approvals"
-import { diffItems } from "@/lib/orderItems"
+import { diffItems, type ItemData } from "@/lib/orderItems"
 import { getOrderActor } from "@/lib/orderActor";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
@@ -8,14 +8,6 @@ import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
 import { purchaserSlackID } from "@/lib/constants";
 import { canEditOrderDetails, canEditStatus, isOrderAdmin, isPurchasedOrder } from "@/lib/orderPolicy";
-
-interface ItemData {
-  id: string;
-  ItemName: string;
-  ItemCost: number;
-  ItemQuantity: number;
-  ItemLink: string;
-}
 
 export interface OrderData {
   id: string;
