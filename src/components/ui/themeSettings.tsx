@@ -204,8 +204,9 @@ export function ThemeSettings({ userId }: { userId: string }) {
         <Settings aria-hidden="true" />
       </DialogTrigger>
       <DialogContent
+        showOverlay={false}
         showCloseButton={!saving}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md"
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-xl sm:max-w-md"
       >
         <DialogHeader>
           <DialogTitle>Appearance</DialogTitle>
