@@ -1,0 +1,10 @@
+{
+  "name": "database-ci",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@supabase/pg-delta": "1.0.0-alpha.66",
+    "@supabase/pg-topo": "1.0.0-alpha.10",
+    "pg": "8.23.1"
+  }
+}

@@ -1,0 +1,50 @@
+name: Export database baseline
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    if: github.ref == 'refs/heads/main'
+    environment: production-database
+    concurrency: production-database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - run: npm ci --prefix .github/database --ignore-scripts
+      - name: Export definitions privately
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PGOPTIONS: -c default_transaction_read_only=on
+        run: |
+          # Errors may include SQL literals. Keep raw catalog output off public logs.
+          [[ -n "$SUPABASE_DB_URL" && "$SUPABASE_DB_URL" != *'?'* ]]
+          .github/database/node_modules/.bin/pgdelta schema export --profile supabase --strict-coverage \
+            --source "$SUPABASE_DB_URL?sslmode=verify-full" --out-dir "$RUNNER_TEMP/baseline" \
+            >"$RUNNER_TEMP/export-log" 2>&1 || {
+            echo "::error::Export failed. Verify the database URL, trusted TLS and catalog permissions."
+            exit 1
+          }
+      - name: Encrypt the unreviewed export and file names
+        env:
+          PASSPHRASE: ${{ secrets.SCHEMA_EXPORT_PASSPHRASE }}
+        run: |
+          if (( ${#PASSPHRASE} < 24 )); then
+            echo "::error::Set SCHEMA_EXPORT_PASSPHRASE to a long random passphrase."
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/baseline"
+          7z a -t7z -mhe=on -p"$PASSPHRASE" "$RUNNER_TEMP/baseline.7z" -r '*.sql' >/dev/null
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: schema-baseline
+          path: ${{ runner.temp }}/baseline.7z
+          if-no-files-found: error
+          retention-days: 1
