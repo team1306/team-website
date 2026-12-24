@@ -12,7 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      BEFORE: ${{ github.event.pull_request.base.sha }}
+      # The PR merge's first parent is the base GitHub actually tested, even after a rebase.
+      BEFORE: HEAD^1
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:54322/postgres
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
