@@ -9,3 +9,11 @@ The baseline is a read-only export of application schema definitions. It exclude
 3. Run **Export database baseline** on `main`. Download the artifact within one day. Extract `baseline.7z` privately with the passphrase. Remove the passphrase secret after setup.
 4. Inspect the SQL for sensitive literals in functions and comments before sharing it. This repository is public. Verify tables, views, triggers, grants, row policies and OAuth broker objects against the existing project. The Supabase profile filters platform-owned objects.
 5. Place only the reviewed SQL under `supabase/schemas/`, preserving the exported subdirectories. Open a separate baseline PR. Never commit the archive, passwords or database records.
+
+## Review a schema change
+
+Edit the desired table, function or policy definition in place under `supabase/schemas/`. Keep only SQL definitions there. Commit no generated migrations, data or secrets. Development deployments stay manual.
+
+Require **Database schema review** in the main branch ruleset. The check uses a disposable Supabase instance (PostgreSQL 17) and the pinned pg-delta engine to reconstruct the base, apply the proposed changes and verify the result. The first import should show **Database baseline verification** with no SQL to deploy.
+
+Inspect the job summary and the complete `migration.sql` artifact before approving. A rename can appear as a drop and an addition. Split destructive transformations into separate reviewed steps that preserve existing data. Tests on empty tables cannot prove new constraints will accept live rows.
