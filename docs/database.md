@@ -14,6 +14,8 @@ The baseline is a read-only export of application schema definitions. It exclude
 
 Edit the desired table, function or policy definition in place under `supabase/schemas/`. Keep only SQL definitions there. Commit no generated migrations, data or secrets. Development deployments stay manual.
 
+**Append new columns after the existing columns and preserve their order.** PostgreSQL adds columns at the end. The preview compares the migrated schema with a fresh build, even when a reorder generates no SQL. This keeps the next deployment’s starting schema consistent with production.
+
 Require **Database schema review** in the main branch ruleset. The check uses a disposable Supabase instance (PostgreSQL 17) and the pinned pg-delta engine to reconstruct the base, apply the proposed changes and verify the result. The first import should show **Database baseline verification** with no SQL to deploy.
 
 Inspect the job summary and the complete `migration.sql` artifact before approving. A rename can appear as a drop and an addition. Split destructive transformations into separate reviewed steps that preserve existing data. Tests on empty tables cannot prove new constraints will accept live rows.

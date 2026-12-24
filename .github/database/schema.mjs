@@ -55,7 +55,8 @@ async function compare(db, url, files) {
     ] : [];
     const hazards = classifyPlanHazards(plan).kinds;
     if (plan.actions.some(isDestructiveAction)) hazards.unshift('destructive change');
-    return { statements, hazards };
+    // pg-delta loads the declarations into this fresh database, including Auth dependencies.
+    return { statements, hazards, freshHash: hash(await snapshot(scratch)) };
   } finally {
     await scratch.end();
     await shadow.cleanup();
@@ -87,7 +88,7 @@ export async function preview(url, base, desired) {
     const initial = await compare(db, url, baseline ? desired : base);
     await execute(db, initial.statements);
     const before = hash(await snapshot(db));
-    const change = await compare(db, url, desired);
+    const { freshHash, ...change } = await compare(db, url, desired);
     if (baseline) assert(!change.statements.length, 'Baseline did not reproduce the schema');
     await execute(db, change.statements);
     const after = hash(await snapshot(db));
@@ -96,6 +97,9 @@ export async function preview(url, base, desired) {
       const retry = await compare(db, url, desired);
       assert(!retry.statements.length, 'Migration did not reach the declared schema');
     }
+    // A reorder can produce no SQL yet change the next deployment's starting hash.
+    assert.equal(after, freshHash,
+      'Migration differs from a fresh build. Check column order and append new columns at the end.');
     return { baseline, base: hash(base), desired: hash(desired), before, after, ...change };
   } finally {
     await db.end();

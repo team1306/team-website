@@ -39,6 +39,24 @@ test('preview rejects an empty schema and data in declarative files', async t =>
     /data statement|rows found/i);
 });
 
+test('preview rejects an addition in the middle of the column list', async t => {
+  const middle = schema('CREATE TABLE public.orders (id integer PRIMARY KEY, note text, cost integer NOT NULL);');
+  await assert.rejects(preview((await database(t)).url, schema(create), middle), /column order/i);
+});
+
+test('preview rejects reordering columns even when no SQL is generated', async t => {
+  const reordered = schema('CREATE TABLE public.orders (cost integer NOT NULL, id integer PRIMARY KEY);');
+  await assert.rejects(preview((await database(t)).url, schema(create), reordered), /column order/i);
+});
+
+test('appending a column produces the starting schema for the next migration', async t => {
+  const appended = schema('CREATE TABLE public.orders (id integer PRIMARY KEY, cost integer NOT NULL, note text);');
+  const first = await preview((await database(t)).url, schema(create), appended);
+  const next = [...appended, { name: 'vendors.sql', sql: 'CREATE TABLE public.vendors (id integer);' }];
+  const second = await preview((await database(t)).url, appended, next);
+  assert.equal(first.after, second.before);
+});
+
 test('independent previews agree and flag the removal of a column', async t => {
   const base = schema(create + add);
   const desired = schema(create);
