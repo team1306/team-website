@@ -5,6 +5,7 @@ import { Settings } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -89,7 +90,6 @@ export function ThemeSettings({ userId }: { userId: string }) {
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
-  const [saved, setSaved] = useState(false)
 
   const syncFormToPreferences = useCallback((prefs: SavedPreferences) => {
     setThemeColor(prefs.themeColor)
@@ -161,7 +161,6 @@ export function ThemeSettings({ userId }: { userId: string }) {
   async function savePreferences() {
     setSaving(true)
     setError("")
-    setSaved(false)
 
     try {
       const { data: currentUser, error: currentUserError } = await supabase.auth.getUser()
@@ -179,7 +178,7 @@ export function ThemeSettings({ userId }: { userId: string }) {
       updateSharedSavedPreferences({ themeColor, colorMode })
       persistLocalTheme(themeColor, colorMode)
       applyTheme(themeColor, colorMode)
-      setSaved(true)
+      setOpen(false)
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Unable to save your appearance settings.")
     } finally {
@@ -189,6 +188,7 @@ export function ThemeSettings({ userId }: { userId: string }) {
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => {
+      if (saving) return
       setOpen(nextOpen)
       if (nextOpen) {
         syncFormToPreferences(lastSavedPreferences)
@@ -197,14 +197,17 @@ export function ThemeSettings({ userId }: { userId: string }) {
         const previous = lastSavedPreferences
         syncFormToPreferences(previous)
         setError("")
-        setSaved(false)
         applyTheme(previous.themeColor, previous.colorMode)
       }
     }}>
       <DialogTrigger render={<Button variant="outline" size="icon" disabled={!userId} aria-label="Appearance settings" title="Appearance settings" />}>
         <Settings aria-hidden="true" />
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
+      <DialogContent
+        showOverlay={false}
+        showCloseButton={!saving}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-xl sm:max-w-md"
+      >
         <DialogHeader>
           <DialogTitle>Appearance</DialogTitle>
           <DialogDescription>Choose a color theme and display mode for your account.</DialogDescription>
@@ -224,7 +227,6 @@ export function ThemeSettings({ userId }: { userId: string }) {
                     setCustom(false)
                     setThemeColor(theme.value)
                     applyTheme(theme.value, colorMode)
-                    setSaved(false)
                   }}
                   className="accent-primary"
                 />
@@ -236,7 +238,6 @@ export function ThemeSettings({ userId }: { userId: string }) {
               <input type="radio" name="theme-color" value="custom" checked={custom} onChange={() => {
                 setCustom(true)
                 setCustomHex(themeColor)
-                setSaved(false)
               }} />
               Custom
             </label>
@@ -247,7 +248,6 @@ export function ThemeSettings({ userId }: { userId: string }) {
                 const color = event.target.value
                 setCustomHex(color)
                 setThemeColor(color)
-                setSaved(false)
               }} className="h-10 w-16 cursor-pointer rounded border border-input" />
             </label>
             <label className="grid gap-1 text-sm">Hex color
@@ -257,7 +257,6 @@ export function ThemeSettings({ userId }: { userId: string }) {
                   const color = event.target.value
                   setCustomHex(color)
                   if (isValidThemeColor(color)) setThemeColor(color.toLowerCase())
-                  setSaved(false)
                 }} className="h-10 w-32 rounded border border-input bg-card px-3 text-foreground" />
               {invalidCustom && <span id="custom-color-error" role="alert">Use # followed by six hex digits.</span>}
             </label>
@@ -276,7 +275,6 @@ export function ThemeSettings({ userId }: { userId: string }) {
                 onChange={() => {
                   setColorMode(mode)
                   applyTheme(themeColor, mode)
-                  setSaved(false)
                 }}
               />
               {mode}
@@ -285,10 +283,12 @@ export function ThemeSettings({ userId }: { userId: string }) {
         </fieldset>
 
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {saved && <p role="status" className="text-sm text-muted-foreground">Appearance saved.</p>}
         <DialogFooter>
+          <DialogClose disabled={saving} render={<Button variant="outline" />}>
+            Cancel
+          </DialogClose>
           <Button onClick={savePreferences} disabled={!loaded || saving || invalidCustom} aria-busy={saving}>
-            {saving ? "Saving…" : "Save appearance"}
+            {saving ? "Saving…" : "Save and Close"}
           </Button>
         </DialogFooter>
       </DialogContent>
