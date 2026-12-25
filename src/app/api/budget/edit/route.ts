@@ -1,3 +1,4 @@
+import { validEditedBudget } from "@/lib/budgetMath";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { createServiceClient } from "../../../../../utils/supabase/service";
@@ -44,7 +45,7 @@ export async function PATCH(request: NextRequest) {
 
     if (categoryBudget !== undefined) {
         const parsed = Number(categoryBudget);
-        if (!Number.isFinite(parsed) || parsed < 0) {
+        if (!validEditedBudget(parsed)) {
             return NextResponse.json({ error: "Invalid budget amount" }, { status: 400 });
         }
         updateObj.categoryBudget = parsed;

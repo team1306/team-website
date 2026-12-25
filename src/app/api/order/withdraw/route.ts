@@ -1,3 +1,4 @@
+import { withdraw } from "@/lib/approvals"
 import { createClient } from '../../../../../utils/supabase/server'
 import { cookies } from 'next/headers'
 import { NextResponse } from "next/server";
@@ -46,31 +47,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Purchase not found" }, { status: 404 });
     }
 
-    if (purchase.status !== "needsAproval" && purchase.status !== "needsApproval" && purchase.status !== "approved") {
-        return NextResponse.json({ error: "Approvals can't be withdrawn at this stage" }, { status: 409 });
-    }
-
-    const approvers: any[] = Array.isArray(purchase.approvers) ? purchase.approvers : [];
-    const index = approvers.findIndex((a) => a.requiredRole === approvalRole);
-
-    if (index === -1) {
-        return NextResponse.json({ error: "Approval slot not found" }, { status: 404 });
-    }
-
-    const slot = approvers[index];
-
-    if (!slot.approved) {
-        return NextResponse.json({ error: "Not currently approved" }, { status: 409 });
-    }
-    if (String(slot.approver ?? "").trim() !== authData.user.id) {
-        return NextResponse.json({ error: "Only the original approver can withdraw" }, { status: 403 });
-    }
-
-    const updatedApprovers = approvers.map((a, i) =>
-        i === index ? { ...a, approved: false, approver: "" } : a
-    );
-
-    const newStatus = purchase.status === "approved" ? "needsAproval" : purchase.status;
+    const result = withdraw(purchase.status, purchase.approvers, approvalRole, authData.user.id);
+    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
+    const { updatedApprovers, newStatus } = result;
 
     const { data: updated, error: updateError } = await supabase
         .from("purchases")

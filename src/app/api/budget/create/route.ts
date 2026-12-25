@@ -1,3 +1,4 @@
+import { hasCategoryInputs } from "@/lib/budgetMath";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest) {
     const body: ItemData = await request.json();
     const { categoryName, categoryPhase, categoryBudget, enabled } = body;
 
-    if (!categoryName || !categoryPhase || !categoryBudget) {
+    if (!hasCategoryInputs(categoryName, categoryPhase, categoryBudget)) {
         return NextResponse.json({ error: 'Invalid Input' }, { status: 400 });
     }
 

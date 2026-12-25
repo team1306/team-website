@@ -1,5 +1,6 @@
 "use server";
 
+import { getRemainingApprovers } from "./roles";
 import { createServiceClient } from "../../utils/supabase/service";
 
 interface ApproverEntry {
@@ -27,33 +28,12 @@ const MAX_ORDERS_PER_MESSAGE = 45;
 const MAX_TITLE_LENGTH = 150;
 const MAX_BODY_LENGTH = 200;
 
-const ROLE_LABELS: Record<string, string> = {
-    mentorLead: "Lead Mentor",
-};
-
-function formatRole(role: string): string {
-    if (ROLE_LABELS[role]) return ROLE_LABELS[role];
-
-    return role
-        .replace(/([A-Z])/g, " $1")
-        .replace(/^./, (c) => c.toUpperCase())
-        .trim();
-}
-
 function escapeMrkdwn(text: string): string {
     return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function truncate(text: string, max: number): string {
     return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
-
-function getRemainingApprovers(approvers: ApproverEntry[] | null): string[] {
-    if (!Array.isArray(approvers)) return [];
-
-    return approvers
-        .filter((entry) => !entry.approved)
-        .map((entry) => formatRole(entry.requiredRole));
 }
 
 function buildOrderCard(order: PendingOrder) {

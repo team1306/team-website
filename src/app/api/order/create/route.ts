@@ -1,4 +1,4 @@
-import { generateApprovers } from "@/lib/orderPolicy";
+import { createApprovers } from "@/lib/approvals"
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers'
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
     catagory: category,
     status: 'needsAproval',
     items: items,
-    approvers: generateApprovers(totalCost, requestorId, userRow?.role ?? null),
+    approvers: createApprovers(totalCost, requestorId, userRow?.role ?? null),
     vendor: vendor,
     reason: "",
   })

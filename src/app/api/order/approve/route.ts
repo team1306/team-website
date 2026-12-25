@@ -1,3 +1,5 @@
+import { chicagoOrderDate } from "@/lib/orderingDate"
+import { approve } from "@/lib/approvals"
 import { getOrderActor } from "@/lib/orderActor";
 import { canApproveRole, isAmazonVendor } from "@/lib/orderPolicy";
 import { after, NextRequest, NextResponse } from "next/server";
@@ -6,11 +8,7 @@ import { cookies } from "next/headers";
 import { currency, getCost, buildSlackBlocks, updateSlackMessage } from "@/lib/slack";
 import { purchaserSlackID } from "@/lib/constants";
 
-export interface Approver {
-    approved: boolean;
-    approver: string;
-    requiredRole: string;
-}
+export type { Approver } from "@/lib/approvals";
 
 export interface PurchaseApprove {
     itemID: string;
@@ -35,27 +33,6 @@ function formatRole(role: string): string {
 
 function withArticle(phrase: string): string {
     return /^[aeiou]/i.test(phrase) ? `an ${phrase}` : `a ${phrase}`;
-}
-
-function getNextPurchaseDate(): string {
-    const today = new Date(
-        new Date().toLocaleString("en-US", { timeZone: "America/Chicago" })
-    );
-    const dayOfWeek = today.getDay();
-
-    const daysUntilMonday = ((1 - dayOfWeek + 7) % 7) || 0;
-    const daysUntilThursday = ((4 - dayOfWeek + 7) % 7) || 0;
-
-    const soonest = Math.min(daysUntilMonday, daysUntilThursday);
-
-    const result = new Date(today);
-    result.setDate(today.getDate() + soonest);
-
-    const mm = String(result.getMonth() + 1).padStart(2, "0");
-    const dd = String(result.getDate()).padStart(2, "0");
-    const yy = String(result.getFullYear()).slice(-2);
-
-    return `${mm}/${dd}/${yy}`;
 }
 
 async function postSlackThreadReply(text: string, threadTs: string | null): Promise<void> {
@@ -117,7 +94,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Purchase not found" }, { status: 404 });
     }
 
-    if (purchase.status !== "needsAproval") {
+    const result = approve(purchase.status, purchase.approvers, approvalRole, approverUserId);
+    if (result === "wrong-stage") {
         return NextResponse.json({ error: "Order is not awaiting approval" }, { status: 409 });
     }
 
@@ -126,24 +104,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Cannot approve this role" }, { status: 403 });
     }
 
-    const approvers = purchase.approvers as Approver[];
-
-    const pendingApproval = approvers.find(
-        (a) => a.requiredRole === approvalRole && !a.approved
-    );
-
-    if (!pendingApproval) {
-        return NextResponse.json({ error: `role not suitable"` }, { status: 400 });
-    }
-
-    const updatedApprovers = approvers.map((a) =>
-        a.requiredRole === approvalRole && !a.approved
-            ? { ...a, approved: true, approver: approverUserId }
-            : a
-    );
-
-    const allApproved = updatedApprovers.every((a) => a.approved);
-    const newStatus = allApproved ? "approved" : "needsAproval";
+    if (result === "no-slot") return NextResponse.json({ error: 'role not suitable' }, { status: 400 });
+    const { updatedApprovers, newStatus, allApproved } = result;
 
     const { data: updated, error: updateError } = await supabase
         .from("purchases")
@@ -197,7 +159,7 @@ export async function POST(request: NextRequest) {
                     ? `This order has been approved and can be ordered now, <@${purchaserSlackID}>`
                     : isExpidited
                     ? `This order has been expedited and can be ordered now <@${purchaserSlackID}>`
-                    : `This order has been approved, It can be ordered on ${getNextPurchaseDate()}`;
+                    : `This order has been approved, It can be ordered on ${chicagoOrderDate(new Date()).date}`;
 
                 await postSlackThreadReply(finalMessage, threadTs);
             }

@@ -1,6 +1,6 @@
 import { createServiceClient } from "../../utils/supabase/service";
 
-const SPENT_STATUSES = ["purchased", "recived", "selfPurchased"];
+import { SPENT_STATUSES, sumSpent } from "./budgetMath";
 
 export async function recalculateCategorySpent(
   categoryIDs: Array<string | null | undefined>
@@ -23,14 +23,9 @@ export async function recalculateCategorySpent(
       continue;
     }
 
-    const cents = (data ?? []).reduce(
-      (sum, row) => sum + Math.round(Number(row.cost ?? 0) * 100),
-      0
-    );
-
     const { error: updateError } = await service
       .from("budget")
-      .update({ categorySpent: cents / 100 })
+      .update({ categorySpent: sumSpent(data ?? []) })
       .eq("categoryID", id);
 
     if (updateError) errors.push(updateError.message);

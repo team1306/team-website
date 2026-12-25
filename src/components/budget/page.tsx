@@ -1,4 +1,5 @@
 'use client'
+import { budgetTotals } from "@/lib/budgetMath";
 import { useEffect, useState } from "react";
 import { Card, CardTitle, CardDescription } from "@/components/ui/card";
 import {
@@ -102,12 +103,7 @@ export default function Budget({ currentUser, categories, fetchCategories }: Bud
         return categories.filter((category) => category.categoryPhase === phase);
     }
 
-    const findTotalSpent = (): number => categories.reduce((sum, category) => sum + category.categorySpent, 0);
-
-    const findTotalBudget = (): number => categories.reduce((sum, category) => sum + category.categoryBudget, 0);
-
-    const totalBudget = findTotalBudget();
-    const totalSpent = findTotalSpent();
+    const { totalBudget, totalSpent } = budgetTotals(categories);
     const canManage = canManageBudget(currentUser);
 
     function budgetFill(): React.CSSProperties {

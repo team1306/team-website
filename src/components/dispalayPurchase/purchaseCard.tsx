@@ -25,6 +25,7 @@ import {
 import { useState } from "react"
 import Item from "./itemCard"
 import EditableItem, { validateItem, type ItemUpdates } from "../createPurchase/itemCard"
+import { localOrderDate } from "@/lib/orderingDate"
 import Approver, { approvalRoleLabel } from "./approverCard"
 import { Button } from "../ui/button"
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
@@ -421,22 +422,7 @@ export default function Purchase({ id, itemName, cost, requestor, requestorId, c
     }
 
     function getNextPurchaseDate() {
-        const today = new Date();
-        const dayOfWeek = today.getDay();
-
-        const daysUntilMonday = ((1 - dayOfWeek + 7) % 7) || 0;
-        const daysUntilThursday = ((4 - dayOfWeek + 7) % 7) || 0;
-
-        const soonest = Math.min(daysUntilMonday, daysUntilThursday);
-
-        const result = new Date(today);
-        result.setDate(today.getDate() + soonest);
-
-        const mm = String(result.getMonth() + 1).padStart(2, '0');
-        const dd = String(result.getDate()).padStart(2, '0');
-        const yy = String(result.getFullYear()).slice(-2);
-
-        return `${mm}/${dd}/${yy}`;
+        return localOrderDate(new Date());
     }
 
     function startEditing() {

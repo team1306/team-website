@@ -51,6 +51,16 @@ for (const status of ["needsAproval", "approved"]) {
   });
 }
 
+test("editing an approved order to exactly $250 keeps the lower approval tier", async () => {
+  const items = [
+    { ...item, ItemCost: 32.13, ItemQuantity: 3 },
+    { ...item, id: "2", ItemCost: 153.61 },
+  ];
+  expect((await edit("approved", { items })).status).toBe(200);
+  expect(saved.status).toBe("needsAproval");
+  expect(saved.approvers.map(a => a.requiredRole)).toEqual(["studentLead", "mentor"]);
+});
+
 test("an edit cannot silently override a hold", async () => {
   expect((await edit("needsAproval", { status: "onHold", items })).status).toBe(400);
   expect(saved).toBeUndefined();

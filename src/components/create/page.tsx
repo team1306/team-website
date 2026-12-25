@@ -1,4 +1,5 @@
 'use client'
+import { remainingBudget, remainingPercent } from "@/lib/budgetMath";
 import Navbar from "@/components/ui/navbar"
 import { useState } from "react";
 import { useRouter } from 'next/navigation'
@@ -179,11 +180,6 @@ export default function Create({ currentUser, onDiscard }: CreateProps) {
 
     const budgetTextColor = `color-mix(in srgb, hsl(${budgetHue(selectedCategorySpent + orderTotal, selectedCategoryBudget)}, 80%, 42%) 75%, var(--foreground))`;
 
-    function budgetRemainPercent(): number {
-        if (selectedCategoryBudget <= 0) return 0;
-        return Math.round(((selectedCategoryBudget - selectedCategorySpent - orderTotal) / selectedCategoryBudget) * 100);
-    }
-
     return (
         <div className="">
             <div className="p-3">
@@ -192,8 +188,8 @@ export default function Create({ currentUser, onDiscard }: CreateProps) {
                         <CardTitle className="ml-2 text-lg font-jetbrains font-bold text-zinc-100">Budget</CardTitle>
                     </Card>
                     <div className="p-1 w-full">
-                        <h1 style={{ color: budgetTextColor }} className="text-5xl font-bold mt-4">${(selectedCategoryBudget - selectedCategorySpent - orderTotal).toFixed(2)}</h1>
-                        <h2 className="text-lg mt-2">Remains in Robot ({Math.round(((selectedCategoryBudget - selectedCategorySpent - orderTotal) / selectedCategoryBudget) * 100)}%)</h2>
+                        <h1 style={{ color: budgetTextColor }} className="text-5xl font-bold mt-4">${remainingBudget(selectedCategoryBudget, selectedCategorySpent, orderTotal).toFixed(2)}</h1>
+                        <h2 className="text-lg mt-2">Remains in Robot ({remainingPercent(selectedCategoryBudget, selectedCategorySpent, orderTotal)}%)</h2>
                     </div>
                 </Card>
                 <Card className="w-full gap-0 bg-mist-600 text-zinc-100 pt-0">

@@ -1,3 +1,5 @@
+import { createApprovers } from "@/lib/approvals"
+import { diffItems, type ItemData } from "@/lib/orderItems"
 import { getOrderActor } from "@/lib/orderActor";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
@@ -5,16 +7,7 @@ import { cookies } from 'next/headers'
 import { recalculateCategorySpent } from "@/lib/budget";
 import { currency, escapeSlack, getCost, buildSlackBlocks, updateSlackMessage, postSlackThreadReply } from "@/lib/slack";
 import { purchaserSlackID } from "@/lib/constants";
-import { canEditOrderDetails, canEditStatus, isOrderAdmin, generateApprovers, isPurchasedOrder } from "@/lib/orderPolicy";
-
-interface ItemData {
-  id: string;
-  ItemName: string;
-  ItemCost: number;
-  ItemQuantity: number;
-  ItemLink: string;
-  comments?: string;
-}
+import { canEditOrderDetails, canEditStatus, isOrderAdmin, isPurchasedOrder } from "@/lib/orderPolicy";
 
 export interface OrderData {
   id: string;
@@ -28,51 +21,6 @@ export interface OrderData {
   reason?: string;
   clearApprovers?: boolean;
   expidited?: string;
-}
-
-function diffItems(oldItems: ItemData[], newItems: ItemData[]): string[] {
-  const oldMap = new Map(oldItems.map((item) => [item.id, item]));
-  const newMap = new Map(newItems.map((item) => [item.id, item]));
-  const lines: string[] = [];
-
-  for (const item of newItems) {
-    const old = oldMap.get(item.id);
-    const name = escapeSlack(item.ItemName);
-
-    if (!old) {
-      lines.push(`Added ${name} (qty ${item.ItemQuantity}, ${currency.format(item.ItemCost)})`);
-      continue;
-    }
-
-    const changes: string[] = [];
-    if (old.ItemName !== item.ItemName) {
-      changes.push(`name "${escapeSlack(old.ItemName)}" → "${name}"`);
-    }
-    if (old.ItemQuantity !== item.ItemQuantity) {
-      changes.push(`qty ${old.ItemQuantity} → ${item.ItemQuantity}`);
-    }
-    if (old.ItemCost !== item.ItemCost) {
-      changes.push(`cost ${currency.format(old.ItemCost)} → ${currency.format(item.ItemCost)}`);
-    }
-    if (old.ItemLink !== item.ItemLink) {
-      changes.push(`link updated`);
-    }
-    if ((old.comments ?? "") !== (item.comments ?? "")) {
-      changes.push(`note updated`);
-    }
-
-    if (changes.length > 0) {
-      lines.push(`Edited ${name}: ${changes.join(", ")}`);
-    }
-  }
-
-  for (const item of oldItems) {
-    if (!newMap.has(item.id)) {
-      lines.push(`Removed ${escapeSlack(item.ItemName)}`);
-    }
-  }
-
-  return lines;
 }
 
 export async function PATCH(request: NextRequest) {
@@ -179,7 +127,7 @@ export async function PATCH(request: NextRequest) {
 
   if (nextCost !== undefined && (itemsChanged || nextCost !== existing.cost || clearApprovers === true)) {
     const ownOrder = editorId === existing.requestor && (requestor === undefined || requestor === editorId);
-    updateObj.approvers = generateApprovers(nextCost, editorId, ownOrder ? actor.role : null);
+    updateObj.approvers = createApprovers(nextCost, editorId, ownOrder ? actor.role : null);
     updateObj.status = "needsAproval";
   }
 

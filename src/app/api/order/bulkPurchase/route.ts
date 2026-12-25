@@ -1,16 +1,8 @@
+import { bulkPurchase } from "@/lib/orderItems"
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../../utils/supabase/server";
 import { cookies } from 'next/headers';
 import { recalculateCategorySpent } from "@/lib/budget";
-
-interface ItemData {
-    id: string;
-    ItemName: string;
-    ItemCost: number;
-    ItemQuantity: number;
-    ItemLink: string;
-    ordered?: boolean;
-}
 
 interface OrderUpdate {
     id: string;
@@ -138,21 +130,8 @@ export async function POST(request: NextRequest) {
 
     for (const update of updates) {
         const existing = existingById.get(update.id)!;
-        const orderedSet = new Set(update.orderedItemIds);
-
-        const items: ItemData[] = (existing.items ?? []).map((item: ItemData) => ({
-            ...item,
-            ordered: orderedSet.has(item.id) ? true : item.ordered ?? false,
-        }));
-
-        const allOrdered = items.length > 0 && items.every((item) => item.ordered);
-        const itemsCost = items.reduce((sum, item) => sum + item.ItemCost * item.ItemQuantity, 0);
-        const fee = update.feeShare ?? 0;
-
-        const updateObj: Record<string, unknown> = {
-            items,
-            cost: itemsCost + fee,
-        };
+        const { items, cost, allOrdered } = bulkPurchase(existing.items ?? [], update.orderedItemIds, update.feeShare);
+        const updateObj: Record<string, unknown> = { items, cost };
 
         if (allOrdered) {
             updateObj.status = 'purchased';

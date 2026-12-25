@@ -1,5 +1,9 @@
 import { autoExpeditieVendor } from "./constants";
 
+export function requiresTierTwoApproval(totalCost: number): boolean {
+  return Math.round(totalCost * 100) > 25_000;
+}
+
 export function isAmazonVendor(vendor: string): boolean {
   return vendor.trim().toLowerCase() === autoExpeditieVendor;
 }
@@ -14,26 +18,6 @@ export function canEditOrderDetails(status: string | null): boolean {
 
 export function isPurchasedOrder(status: string | null): boolean {
   return status === "purchased" || status === "selfPurchased" || status === "recived";
-}
-
-export function generateApprovers(totalCost: number, requestorId: string, requestorRole: string | null) {
-  const isTierTwo = totalCost > 250;
-  const mentorRole = isTierTwo ? "mentorLead" : "mentor";
-  const requiredRoles = isTierTwo
-    ? ["studentLead", mentorRole, "president"]
-    : ["studentLead", mentorRole];
-
-  let approvalRole = requestorRole;
-  if (requestorRole === "president" && !isTierTwo) {
-    approvalRole = "studentLead";
-  } else if (requestorRole === "mentorLead" || requestorRole === "programDirector") {
-    approvalRole = mentorRole;
-  }
-
-  return requiredRoles.map((requiredRole) => {
-    const approved = requiredRole === approvalRole;
-    return { approved, approver: approved ? requestorId : "", requiredRole };
-  });
 }
 
 export function canEditStatus(current: string, next: string, role: string, isRequestor: boolean) {
@@ -65,7 +49,7 @@ export function canApproveRole(role: string, requiredRole: string, total: number
     case "mentorLead":
       return role === "mentorLead" || role === "programDirector";
     case "studentLead":
-      return role === "studentLead" || (role === "president" && total <= 250);
+      return role === "studentLead" || (role === "president" && Number.isFinite(total) && !requiresTierTwoApproval(total));
     case "president":
       return role === "president";
     default:
