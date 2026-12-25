@@ -44,3 +44,7 @@ todo.md
 
 broker-private-key.pem
 broker-kid.txt
+# Schema CI dependencies and Supabase CLI state
+/.github/database/node_modules/
+/supabase/.temp/
+/supabase/.branches/
